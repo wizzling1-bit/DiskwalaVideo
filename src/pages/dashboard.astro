@@ -66,16 +66,28 @@ const breadcrumbs = [
               <span class="user-member-since" id="user-member-since">Member since today</span>
             </div>
             <div class="profile-hero-actions">
-              <a href="/admin/" class="btn-admin-nav" id="dash-admin-link" style="display: none;">
+              <a href="/sales-dashboard/" class="btn-admin-nav" id="dash-admin-link" style="display: none;">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                <span>Admin Console</span>
+                <span>Sales Partner Dashboard</span>
               </a>
+              <button type="button" class="btn-signout" id="dash-telegram-link-btn">
+                <span>Link Telegram Bot</span>
+              </button>
               <button type="button" class="btn-signout" id="dash-signout-btn">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                 <span>Sign Out</span>
               </button>
             </div>
           </div>
+          <div class="telegram-link-status" id="dash-telegram-link-status" aria-live="polite"></div>
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="telegram-open-link"
+            id="dash-telegram-open-link"
+            style="display: none;"
+          >Open Telegram to finish linking</a>
 
           <!-- 3 Highlight Metric Cards -->
           <div class="dash-stats-row">
@@ -182,6 +194,57 @@ const breadcrumbs = [
           </div>
         </div>
 
+        <section class="dash-section-card" id="referral-section">
+          <div class="section-card-header">
+            <div>
+              <h2 class="section-card-title" id="referral-title">Referral Rewards</h2>
+              <p class="section-card-subtitle" id="referral-status">Referral access is available when enabled by an administrator.</p>
+            </div>
+          </div>
+          <p id="referral-admin-rate" class="section-card-subtitle" style="display: none;">Admin commission: 30% on each new verified premium subscription.</p>
+          <div class="referral-stats">
+            <div><span>Signups</span><strong id="referral-signups">0</strong></div>
+            <div><span>Paid purchases</span><strong id="referral-purchases">0</strong></div>
+            <div><span>Total earnings</span><strong id="referral-earnings">₹0.00</strong></div>
+            <div><span>Available balance</span><strong id="referral-available">₹0.00</strong></div>
+          </div>
+          <div class="referral-link-row">
+            <label for="referral-link">Your referral link</label>
+            <div class="referral-link-controls">
+              <input id="referral-link" type="url" readonly aria-label="Your referral link" />
+              <button type="button" class="metric-action-btn" id="referral-copy-btn">Copy link</button>
+            </div>
+          </div>
+          <form id="referral-payout-form" class="referral-payout-form">
+            <label for="referral-payout-amount">Request a manual payout (INR)</label>
+            <div class="referral-link-controls">
+              <input id="referral-payout-amount" type="number" min="0.01" step="0.01" required placeholder="Amount" />
+              <button type="submit" class="metric-action-btn" id="referral-payout-submit">Request payout</button>
+            </div>
+          </form>
+          <p id="referral-message" class="referral-message" role="status" aria-live="polite"></p>
+          <div class="history-table-wrapper">
+            <table class="history-table">
+              <thead>
+                <tr><th>Payout request</th><th>Status</th><th>Transaction reference</th><th>Requested</th></tr>
+              </thead>
+              <tbody id="referral-payouts-tbody">
+                <tr><td colspan="4">No payout requests yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="history-table-wrapper" style="margin-top: 18px;">
+            <table class="history-table">
+              <thead>
+                <tr><th>Referred subscriber</th><th>Subscription</th><th>Paid</th><th>Rate</th><th>Your commission</th><th>Sale date</th></tr>
+              </thead>
+              <tbody id="referral-commissions-tbody">
+                <tr><td colspan="6">No referred subscriptions yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- Section: Premium Membership Options -->
         <div class="dash-section-card" id="pricing-plans-section">
           <div class="section-card-header">
@@ -197,15 +260,15 @@ const breadcrumbs = [
               <svg viewBox="0 0 24 24" width="22" height="22" fill="#f59e0b"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></svg>
             </div>
             <div class="vip-banner-info">
-              <div class="vip-banner-title">VIP Membership Active: <span id="vip-banner-plan-name">Turbo 24h VIP</span></div>
+              <div class="vip-banner-title">VIP Membership Active: <span id="vip-banner-plan-name">3-Day Premium</span></div>
               <div class="vip-banner-desc">You have unlocked uncapped daily link conversions, highest 4K streaming pipeline, and zero queue delays. You can renew or extend your pass anytime below.</div>
             </div>
           </div>
 
           <div class="dash-pricing-grid">
             {APP_CONFIG.plans.map((p) => {
-              const isPopular = p.badge?.toLowerCase().includes('popular') || p.id === 'plan_pro_monthly';
-              const isBestValue = p.badge?.toLowerCase().includes('best value') || p.id === 'plan_annual_elite';
+              const isPopular = p.badge?.toLowerCase().includes('popular') || p.id === 'plan_15day';
+              const isBestValue = p.badge?.toLowerCase().includes('best value') || p.id === 'plan_15day';
               const badgeType = isPopular ? 'badge-popular' : (isBestValue ? 'badge-best' : 'badge-regular');
               return (
                 <div class={`dash-plan-box ${isPopular ? 'is-popular is-best' : (isBestValue ? 'is-best-value' : '')}`}>
@@ -450,6 +513,20 @@ const breadcrumbs = [
     color: #ffffff;
   }
 
+  .telegram-link-status {
+    margin-top: 10px;
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+  }
+
+  .telegram-open-link {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--color-primary);
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+
   /* 3 Metric Cards Row */
   .dash-stats-row {
     display: grid;
@@ -585,6 +662,69 @@ const breadcrumbs = [
     font-size: var(--text-xs);
     color: var(--color-text-secondary);
     margin-top: 4px;
+  }
+
+  .referral-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .referral-stats > div {
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .referral-stats span,
+  .referral-link-row label,
+  .referral-payout-form label {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .referral-stats strong {
+    color: #34d399;
+    font-size: var(--text-lg);
+  }
+
+  .referral-link-row,
+  .referral-payout-form {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .referral-link-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .referral-link-controls input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.25);
+    color: #fff;
+    font: inherit;
+  }
+
+  .referral-message {
+    min-height: 1.4em;
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+  }
+
+  @media (max-width: 520px) {
+    .referral-link-controls { align-items: stretch; flex-direction: column; }
+    .referral-link-controls input, .referral-link-controls button { width: 100%; }
   }
 
   .btn-refresh {
@@ -1583,6 +1723,52 @@ const breadcrumbs = [
   const pricingSectionTitle = document.getElementById('pricing-section-title');
   const pricingSectionSubtitle = document.getElementById('pricing-section-subtitle');
   const dashUpgradeBtnText = document.getElementById('dash-upgrade-btn-text');
+  const telegramLinkBtn = document.getElementById('dash-telegram-link-btn') as HTMLButtonElement | null;
+  const telegramLinkStatus = document.getElementById('dash-telegram-link-status');
+  const telegramOpenLink = document.getElementById('dash-telegram-open-link') as HTMLAnchorElement | null;
+  const referralTitle = document.getElementById('referral-title');
+  const referralStatus = document.getElementById('referral-status');
+  const referralAdminRate = document.getElementById('referral-admin-rate');
+  const referralLinkInput = document.getElementById('referral-link') as HTMLInputElement | null;
+  const referralPayoutsTbody = document.getElementById('referral-payouts-tbody');
+  const referralCommissionsTbody = document.getElementById('referral-commissions-tbody');
+  const referralMessage = document.getElementById('referral-message');
+  const referralPayoutForm = document.getElementById('referral-payout-form') as HTMLFormElement | null;
+  const referralPayoutAmount = document.getElementById('referral-payout-amount') as HTMLInputElement | null;
+  const referralPayoutSubmit = document.getElementById('referral-payout-submit') as HTMLButtonElement | null;
+
+  async function getAccessToken() {
+    const { data, error } = await getSupabase().auth.getSession();
+    if (error) throw error;
+    return data.session?.access_token || null;
+  }
+
+  async function refreshTelegramLinkStatus() {
+    if (!telegramLinkBtn || !telegramLinkStatus) return false;
+    const token = await getAccessToken();
+    if (!token) return false;
+
+    const response = await fetch('/api/telegram/link/status', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Could not check Telegram linking status.');
+    }
+
+    if (result.linked) {
+      telegramLinkBtn.disabled = true;
+      telegramLinkBtn.textContent = 'Telegram Linked';
+      telegramLinkStatus.textContent = 'Your Telegram bot access is linked to this account.';
+      if (telegramOpenLink) telegramOpenLink.style.display = 'none';
+      return true;
+    }
+
+    telegramLinkBtn.disabled = false;
+    telegramLinkBtn.textContent = 'Link Telegram Bot';
+    telegramLinkStatus.textContent = 'Link Telegram to use your website Premium access in the bot.';
+    return false;
+  }
 
   // Live midnight countdown ticker for quota reset
   function startDashCountdown() {
@@ -1617,7 +1803,18 @@ const breadcrumbs = [
       }
 
       const profile = await getUserProfile(user.id);
+      if (profile?.role === 'admin') {
+        window.location.replace('/admin/');
+        return;
+      }
+      if (profile?.sales_agent) {
+        window.location.replace('/sales-dashboard/');
+        return;
+      }
       const quota = await checkDailyQuota();
+      refreshTelegramLinkStatus().catch((error) => {
+        if (telegramLinkStatus) telegramLinkStatus.textContent = error.message;
+      });
 
       // Show content
       if (loadingEl) loadingEl.style.display = 'none';
@@ -1710,8 +1907,93 @@ const breadcrumbs = [
 
       // Fetch user link history
       await loadUserHistory(user.id);
+      await loadReferralDashboard();
     } catch (err) {
       console.error('Failed to load dashboard:', err);
+    }
+  }
+
+  async function loadReferralDashboard() {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('get_referral_dashboard');
+    if (error) {
+      if (referralStatus) referralStatus.textContent = 'Referral information is temporarily unavailable.';
+      if (referralMessage) referralMessage.textContent = error.message;
+      return;
+    }
+    if (data?.sales_agent) {
+      window.location.replace('/sales-dashboard/');
+      return;
+    }
+
+    const money = (value: number) => `₹${Number(value || 0).toFixed(2)}`;
+    const setValue = (id: string, value: string) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+    setValue('referral-signups', String(data.signups || 0));
+    setValue('referral-purchases', String(data.purchases || 0));
+    setValue('referral-earnings', money(data.earnings));
+    setValue('referral-available', money(data.available));
+
+    const isAdminReferrer = Boolean(data.admin_referrer);
+    if (referralTitle) referralTitle.textContent = isAdminReferrer ? 'Admin Referral Dashboard' : 'Referral Rewards';
+    if (referralAdminRate) referralAdminRate.style.display = isAdminReferrer ? 'block' : 'none';
+    const enabled = Boolean(data.enabled && data.referral_code);
+    if (referralStatus) {
+      referralStatus.textContent = enabled
+        ? `Share this link. ${isAdminReferrer ? 'Earn a fixed 30% commission' : 'Commission is earned'} only after a referred customer's Razorpay payment is verified.`
+        : 'Referral access is not enabled for this account yet.';
+    }
+    if (referralLinkInput) {
+      referralLinkInput.value = enabled
+        ? `${window.location.origin}/signup/?ref=${encodeURIComponent(data.referral_code)}`
+        : '';
+      referralLinkInput.disabled = !enabled;
+    }
+    if (referralPayoutAmount) referralPayoutAmount.disabled = !enabled;
+    if (referralPayoutSubmit) referralPayoutSubmit.disabled = !enabled;
+
+    const payouts = Array.isArray(data.payouts) ? data.payouts : [];
+    if (referralPayoutsTbody) {
+      referralPayoutsTbody.innerHTML = '';
+      if (payouts.length === 0) {
+        referralPayoutsTbody.innerHTML = '<tr><td colspan="4">No payout requests yet.</td></tr>';
+      } else {
+        payouts.forEach((payout: any) => {
+          const row = document.createElement('tr');
+          const date = payout.requested_at ? new Date(payout.requested_at).toLocaleDateString() : '—';
+          row.innerHTML = `
+            <td>${escapeHtml(money(payout.amount))}</td>
+            <td>${escapeHtml(payout.status || 'pending')}</td>
+            <td>${escapeHtml(payout.transaction_reference || '—')}</td>
+            <td>${escapeHtml(date)}</td>
+          `;
+          referralPayoutsTbody.appendChild(row);
+        });
+      }
+    }
+
+    const commissions = Array.isArray(data.commission_history) ? data.commission_history : [];
+    if (referralCommissionsTbody) {
+      referralCommissionsTbody.innerHTML = '';
+      if (commissions.length === 0) {
+        referralCommissionsTbody.innerHTML = '<tr><td colspan="6">No referred subscriptions yet.</td></tr>';
+      } else {
+        commissions.forEach((commission: any) => {
+          const row = document.createElement('tr');
+          const date = commission.created_at ? new Date(commission.created_at).toLocaleDateString() : '—';
+          row.innerHTML = `
+            <td>${escapeHtml(commission.subscriber_email || 'Premium subscriber')}</td>
+            <td>${escapeHtml(commission.plan_name || commission.plan_id || 'Premium')}</td>
+            <td>${escapeHtml(money(commission.payment_amount))}</td>
+            <td>${escapeHtml(`${Number(commission.commission_percent || 0)}%`)}</td>
+            <td>${escapeHtml(money(commission.commission_amount))}</td>
+            <td>${escapeHtml(date)}</td>
+          `;
+          referralCommissionsTbody.appendChild(row);
+        });
+      }
     }
   }
 
@@ -1800,9 +2082,84 @@ const breadcrumbs = [
     window.location.href = '/pricing/';
   });
 
+  telegramLinkBtn?.addEventListener('click', async () => {
+    telegramLinkBtn.disabled = true;
+    if (telegramLinkStatus) telegramLinkStatus.textContent = 'Creating a secure Telegram link...';
+
+    try {
+      const token = await getAccessToken();
+      if (!token) throw new Error('Please sign in again before linking Telegram.');
+
+      const response = await fetch('/api/telegram/link/start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({})
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.botDeepLink) {
+        throw new Error(result.error || 'Could not create a Telegram link.');
+      }
+
+      if (telegramOpenLink) {
+        telegramOpenLink.href = result.botDeepLink;
+        telegramOpenLink.style.display = 'inline-block';
+      }
+      if (telegramLinkStatus) telegramLinkStatus.textContent = 'Open the bot link within 10 minutes to complete linking.';
+
+      const stopAt = Date.now() + 2 * 60 * 1000;
+      let linked = false;
+      while (Date.now() < stopAt) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        if (await refreshTelegramLinkStatus()) {
+          linked = true;
+          break;
+        }
+      }
+      if (!linked && telegramLinkBtn) {
+        telegramLinkBtn.disabled = false;
+        if (telegramLinkStatus) telegramLinkStatus.textContent = 'Link not confirmed yet. Open the Telegram link and try again.';
+      }
+    } catch (error) {
+      if (telegramLinkStatus) telegramLinkStatus.textContent = error instanceof Error ? error.message : 'Telegram linking failed.';
+      telegramLinkBtn.disabled = false;
+    }
+  });
+
   refreshHistoryBtn?.addEventListener('click', async () => {
     const user = await getCurrentUser();
     if (user) await loadUserHistory(user.id);
+  });
+
+  document.getElementById('referral-copy-btn')?.addEventListener('click', async () => {
+    if (!referralLinkInput?.value || !referralMessage) return;
+    try {
+      await navigator.clipboard.writeText(referralLinkInput.value);
+      referralMessage.textContent = 'Referral link copied.';
+    } catch (error) {
+      referralMessage.textContent = 'Copy failed. Select and copy the referral link manually.';
+    }
+  });
+
+  referralPayoutForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!referralPayoutAmount || !referralMessage || !referralPayoutSubmit) return;
+    const amount = Number(referralPayoutAmount.value);
+    referralPayoutSubmit.disabled = true;
+    referralMessage.textContent = 'Submitting payout request...';
+    try {
+      const { error } = await getSupabase().rpc('request_referral_payout', { p_amount: amount });
+      if (error) throw error;
+      referralPayoutAmount.value = '';
+      referralMessage.textContent = 'Payout request submitted. An administrator will process it manually.';
+      await loadReferralDashboard();
+    } catch (error) {
+      referralMessage.textContent = error instanceof Error ? error.message : 'Could not submit payout request.';
+    } finally {
+      referralPayoutSubmit.disabled = !referralLinkInput?.value;
+    }
   });
 
   // Wiring Plan Buttons in Dashboard

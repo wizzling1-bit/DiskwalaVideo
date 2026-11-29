@@ -6,6 +6,8 @@ export interface UserProfile {
   email: string;
   full_name?: string;
   role: 'user' | 'admin';
+  sales_agent?: boolean;
+  referral_enabled?: boolean;
   subscription_tier: 'free' | 'premium' | 'vip';
   subscription_status: 'active' | 'expired' | 'cancelled';
   subscription_plan_name?: string | null;
@@ -59,14 +61,15 @@ export function getSupabase(): SupabaseClient {
 /**
  * Sign up a new user with email & password
  */
-export async function signUpWithEmail(email: string, password: string, fullName?: string) {
+export async function signUpWithEmail(email: string, password: string, fullName?: string, referralCode?: string) {
   const sb = getSupabase();
   const { data, error } = await sb.auth.signUp({
     email,
     password,
     options: {
       data: {
-        full_name: fullName || email.split('@')[0]
+        full_name: fullName || email.split('@')[0],
+        ...(referralCode ? { referral_code: referralCode } : {})
       }
     }
   });
@@ -186,9 +189,11 @@ export async function checkDailyQuota(): Promise<DailyLimitCheck> {
 
     // Authenticated User
     const profile = await getUserProfile(user.id);
-    const isPremium = profile?.subscription_tier === 'premium' || 
-                      profile?.subscription_tier === 'vip' || 
-                      profile?.role === 'admin';
+    const isAdmin = profile?.role === 'admin';
+    const hasPremiumTier = profile?.subscription_tier === 'premium' || profile?.subscription_tier === 'vip';
+    const subscriptionIsActive = profile?.subscription_status === 'active' &&
+      (!profile.subscription_end || Date.parse(profile.subscription_end) > Date.now());
+    const isPremium = isAdmin || (hasPremiumTier && subscriptionIsActive);
 
     if (isPremium) {
       return {
@@ -267,78 +272,4 @@ export async function recordLinkUsage(
   } catch (err) {
     console.warn('Could not sync link usage to Supabase:', err);
   }
-}
-
-/**
- * Activate subscription via RPC after successful Razorpay payment
- */
-export async function activateSubscriptionViaRPC(params: {
-  userId: string;
-  planId: string;
-  planName: string;
-  amount: number;
-  razorpayOrderId: string;
-  razorpayPaymentId: string;
-  razorpaySignature?: string;
-  days: number;
-}) {
-  const sb = getSupabase();
-  try {
-    const { data, error } = await sb.rpc('activate_subscription', {
-      p_user_id: params.userId,
-      p_plan_id: params.planId,
-      p_plan_name: params.planName,
-      p_amount: params.amount,
-      p_razorpay_order_id: params.razorpayOrderId || 'direct_' + Date.now(),
-      p_razorpay_payment_id: params.razorpayPaymentId,
-      p_razorpay_signature: params.razorpaySignature || '',
-      p_days: params.days
-    });
-
-    if (!error) return data;
-    console.warn('RPC activate_subscription returned error, trying direct update:', error);
-  } catch (rpcErr) {
-    console.warn('RPC activate_subscription threw exception, trying direct update:', rpcErr);
-  }
-
-  // Direct table update fallback
-  const vEnd = new Date();
-  vEnd.setDate(vEnd.getDate() + (params.days || 30));
-
-  const { error: profileErr } = await sb
-    .from('profiles')
-    .update({
-      subscription_tier: 'premium',
-      subscription_status: 'active',
-      subscription_end: vEnd.toISOString(),
-      subscription_plan_name: params.planName,
-      subscription_plan_id: params.planId,
-      daily_limit: 99999,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', params.userId);
-
-  if (profileErr) throw profileErr;
-
-  // Log payment record
-  try {
-    const user = await getCurrentUser();
-    await sb.from('payments').insert({
-      user_id: params.userId,
-      user_email: user?.email || '',
-      razorpay_order_id: params.razorpayOrderId || 'direct_' + Date.now(),
-      razorpay_payment_id: params.razorpayPaymentId,
-      razorpay_signature: params.razorpaySignature || '',
-      plan_id: params.planId,
-      plan_name: params.planName,
-      amount: params.amount,
-      currency: 'INR',
-      status: 'paid',
-      valid_until: vEnd.toISOString()
-    });
-  } catch (payErr) {
-    console.warn('Payment logging note:', payErr);
-  }
-
-  return { success: true, valid_until: vEnd.toISOString(), plan_name: params.planName };
 }

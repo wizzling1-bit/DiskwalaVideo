@@ -4,6 +4,7 @@ interface Env {
   RAZORPAY_KEY_SECRET?: string;
   PUBLIC_SUPABASE_URL?: string;
   PUBLIC_SUPABASE_ANON_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 interface RequestContext {
@@ -19,10 +20,10 @@ interface ServerPlan {
 }
 
 const SERVER_PLANS: Record<string, ServerPlan> = {
-  plan_starter_24h: { id: 'plan_starter_24h', name: 'Turbo 24h VIP', price: 9, days: 1 },
-  plan_pro_monthly: { id: 'plan_pro_monthly', name: 'Pro Monthly VIP', price: 99, days: 30 },
-  plan_quarterly_3m: { id: 'plan_quarterly_3m', name: 'Ultra Quarterly VIP', price: 249, days: 90 },
-  plan_unlimited_year: { id: 'plan_unlimited_year', name: 'Elite Annual VIP', price: 999, days: 365 }
+  plan_3day: { id: 'plan_3day', name: '3-Day Premium', price: 29, days: 3 },
+  plan_7day: { id: 'plan_7day', name: '7-Day Premium', price: 49, days: 7 },
+  plan_15day: { id: 'plan_15day', name: '15-Day Premium', price: 79, days: 15 },
+  plan_30day: { id: 'plan_30day', name: '30-Day Premium', price: 149, days: 30 }
 };
 
 const corsHeaders = {
@@ -69,8 +70,15 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
   try {
     const supabaseUrl = context.env?.PUBLIC_SUPABASE_URL || 'https://fyjeyhrkuuuxxwhjnhov.supabase.co';
     const anonKey = context.env?.PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5amV5aHJrdXV1eHh3aGpuaG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTcxNTAsImV4cCI6MjEwNzc5MzE1MH0.eZIc7JQ9X3niGjNTjGmiztedCqwKpeEWrDFgE9c2VOw';
-    const keyId = context.env?.RAZORPAY_KEY_ID || context.env?.PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_TzwwtKPEYYEiHK';
-    const keySecret = context.env?.RAZORPAY_KEY_SECRET || 'n37CwlaDEBvgBcF8VM64XsYc';
+    const keyId = context.env?.RAZORPAY_KEY_ID || context.env?.PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = context.env?.RAZORPAY_KEY_SECRET;
+    if (!keyId || !keySecret) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Payment Not Configured',
+        details: 'Razorpay credentials must be configured on the server.'
+      }), { status: 503, headers: corsHeaders });
+    }
 
     // 1. Authenticate user
     const authHeader = context.request.headers.get('Authorization');

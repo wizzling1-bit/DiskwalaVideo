@@ -1,0 +1,41 @@
+services:
+  - type: worker
+    name: terawala-telegram-bots
+    runtime: docker
+    region: singapore
+    plan: 1c-2g
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    disk:
+      name: telegram-bot-data
+      mountPath: /data
+      sizeGB: 20
+    envVars:
+      - key: START_BOTS
+        value: "false"
+      - key: TELEGRAM_API_ID
+        sync: false
+      - key: TELEGRAM_API_HASH
+        sync: false
+      - key: DISKWALA_BOT_TOKEN
+        sync: false
+      - key: TERABOX_BOT_TOKEN
+        sync: false
+      - key: FLEZEN_BOT_TOKEN
+        sync: false
+      - key: DISKWALA_BOT_USERNAME
+        value: Diskwala_tera_bot
+      - key: TERABOX_BOT_USERNAME
+        value: Terabox_tera_bot
+      - key: FLEZEN_BOT_USERNAME
+        value: Flezenterabot
+      - key: PUBLIC_SUPABASE_URL
+        value: https://fyjeyhrkuuuxxwhjnhov.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PUBLIC_SITE_URL
+        value: https://terawala.in
+      - key: TELEGRAM_RESOLVER_URL
+        value: https://terawala.in/api/telegram/resolve
+      - key: TELEGRAM_RESOLVER_SECRET
+        sync: false

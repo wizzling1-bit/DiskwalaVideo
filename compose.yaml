@@ -1,0 +1,101 @@
+services:
+  telegram-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.telegram-api
+    command:
+      - --api-id=${TELEGRAM_API_ID:?Set TELEGRAM_API_ID in .env}
+      - --api-hash=${TELEGRAM_API_HASH:?Set TELEGRAM_API_HASH in .env}
+      - --local
+      - --http-ip-address=0.0.0.0
+      - --http-port=8081
+      - --dir=/data/bot-api
+    volumes:
+      - telegram-data:/data
+    restart: unless-stopped
+    expose:
+      - "8081"
+
+  bot-flezen:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    profiles: ["flezen"]
+    environment:
+      BOT_ROLE: flezen
+      TELEGRAM_BOT_TOKEN: ${FLEZEN_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${FLEZEN_BOT_USERNAME:-}
+      DISKWALA_BOT_USERNAME: ${DISKWALA_BOT_USERNAME:-}
+      FLEZEN_BOT_USERNAME: ${FLEZEN_BOT_USERNAME:-}
+      TERABOX_BOT_USERNAME: ${TERABOX_BOT_USERNAME:-}
+      PREMIUM_BOT_USERNAME: ${PREMIUM_BOT_USERNAME:-}
+      TELEGRAM_API_BASE_URL: http://telegram-api:8081
+      TELEGRAM_LOCAL_API: "1"
+      TELEGRAM_DOWNLOAD_DIR: /data/downloads/flezen
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-https://fyjeyhrkuuuxxwhjnhov.supabase.co}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://terawala.in}
+      TELEGRAM_RESOLVER_URL: ${TELEGRAM_RESOLVER_URL:-https://terawala.in/api/resolve}
+      TELEGRAM_RESOLVER_SECRET: ${TELEGRAM_RESOLVER_SECRET:-}
+    volumes:
+      - telegram-data:/data
+    depends_on:
+      - telegram-api
+    restart: unless-stopped
+
+  bot-terabox:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    profiles: ["terabox"]
+    environment:
+      BOT_ROLE: terabox
+      TELEGRAM_BOT_TOKEN: ${TERABOX_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TERABOX_BOT_USERNAME:-}
+      DISKWALA_BOT_USERNAME: ${DISKWALA_BOT_USERNAME:-}
+      FLEZEN_BOT_USERNAME: ${FLEZEN_BOT_USERNAME:-}
+      TERABOX_BOT_USERNAME: ${TERABOX_BOT_USERNAME:-}
+      PREMIUM_BOT_USERNAME: ${PREMIUM_BOT_USERNAME:-}
+      TELEGRAM_API_BASE_URL: http://telegram-api:8081
+      TELEGRAM_LOCAL_API: "1"
+      TELEGRAM_DOWNLOAD_DIR: /data/downloads/terabox
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-https://fyjeyhrkuuuxxwhjnhov.supabase.co}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://terawala.in}
+      TELEGRAM_RESOLVER_URL: ${TELEGRAM_RESOLVER_URL:-https://terawala.in/api/resolve}
+      TELEGRAM_RESOLVER_SECRET: ${TELEGRAM_RESOLVER_SECRET:-}
+    volumes:
+      - telegram-data:/data
+    depends_on:
+      - telegram-api
+    restart: unless-stopped
+
+  bot-diskwala:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    profiles: ["diskwala"]
+    environment:
+      BOT_ROLE: diskwala
+      TELEGRAM_BOT_TOKEN: ${DISKWALA_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${DISKWALA_BOT_USERNAME:-}
+      DISKWALA_BOT_USERNAME: ${DISKWALA_BOT_USERNAME:-}
+      FLEZEN_BOT_USERNAME: ${FLEZEN_BOT_USERNAME:-}
+      TERABOX_BOT_USERNAME: ${TERABOX_BOT_USERNAME:-}
+      PREMIUM_BOT_USERNAME: ${PREMIUM_BOT_USERNAME:-}
+      TELEGRAM_API_BASE_URL: http://telegram-api:8081
+      TELEGRAM_LOCAL_API: "1"
+      TELEGRAM_DOWNLOAD_DIR: /data/downloads/diskwala
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-https://fyjeyhrkuuuxxwhjnhov.supabase.co}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://terawala.in}
+      TELEGRAM_RESOLVER_URL: ${TELEGRAM_RESOLVER_URL:-https://terawala.in/api/resolve}
+      TELEGRAM_RESOLVER_SECRET: ${TELEGRAM_RESOLVER_SECRET:-}
+    volumes:
+      - telegram-data:/data
+    depends_on:
+      - telegram-api
+    restart: unless-stopped
+
+volumes:
+  telegram-data:

@@ -257,6 +257,8 @@ const breadcrumbs = [
 
   const urlParams = new URLSearchParams(window.location.search);
   const targetUrl = urlParams.get('redirect') || '/dashboard/';
+  const referralCode = (urlParams.get('ref') || '').trim().toUpperCase();
+  const validReferralCode = /^[A-Z0-9_-]{3,32}$/.test(referralCode) ? referralCode : undefined;
 
   // Cloudflare Turnstile explicit rendering
   let signupTurnstileWidgetId: any = null;
@@ -345,7 +347,7 @@ const breadcrumbs = [
     if (spinner) spinner.style.display = 'inline-block';
 
     try {
-      await signUpWithEmail(emailInput.value.trim(), pwInput.value, nameInput?.value.trim());
+      await signUpWithEmail(emailInput.value.trim(), pwInput.value, nameInput?.value.trim(), validReferralCode);
       if (succBox) {
         succBox.textContent = 'Account created successfully! Redirecting...';
         succBox.style.display = 'block';

@@ -52,7 +52,7 @@ export function validateSourceUrl(inputUrl: string): ValidationResult {
     };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
     return {
       isValid: false,
       provider: null,
@@ -62,29 +62,9 @@ export function validateSourceUrl(inputUrl: string): ValidationResult {
 
   const hostname = parsed.hostname.toLowerCase();
 
-  // Diskwala family host check (supports diskwala.com, playdiskwala.in, diskwala.in, diskwalaa.com, etc.)
-  const isDiskwala = hostname.includes('diskwala') || hostname.includes('diskwalaa');
-
-  // Terabox family host check (supports 1024terabox.com, 1024tera, teraboxapp, dubox, mirrobox, etc.)
-  const isTerabox = (
-    hostname.includes('terabox') ||
-    hostname.includes('1024tera') ||
-    hostname.includes('dubox') ||
-    hostname.includes('mirrobox') ||
-    hostname.includes('nephobox') ||
-    hostname.includes('4funbox') ||
-    hostname.includes('momerybox') ||
-    hostname.includes('freeterabox') ||
-    hostname.includes('terasharelink') ||
-    hostname.includes('terafileshare') ||
-    hostname.includes('teradrive') ||
-    hostname.includes('tibabox')
-  );
-
-  // Flezen host check
-  const isFlezen = hostname.includes('flezen');
-
-  if (!isTerabox && !isDiskwala && !isFlezen) {
+  const allowedDomains = APP_CONFIG.supportedHosts.filter((domain) => !domain.startsWith('www.'));
+  const matchesDomain = (domain: string) => hostname === domain || hostname.endsWith(`.${domain}`);
+  if (!allowedDomains.some(matchesDomain)) {
     return {
       isValid: false,
       provider: null,
@@ -93,8 +73,8 @@ export function validateSourceUrl(inputUrl: string): ValidationResult {
   }
 
   let provider: SupportedProvider = 'terabox';
-  if (isDiskwala) provider = 'diskwala';
-  else if (isFlezen) provider = 'flezen';
+  if (matchesDomain('diskwala.com')) provider = 'diskwala';
+  else if (matchesDomain('flezen.com')) provider = 'flezen';
 
   return {
     isValid: true,

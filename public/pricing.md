@@ -2,23 +2,18 @@
 
 ## Free Tier
 - Price: ₹0 / forever
-- Limits: 5 links daily quota
-- Features: 
-  - Standard HD (720p / 1080p) online video streaming
-  - Terabox, Diskwala, Flezen link support
-  - In-browser playback with zero app installs
-  - High-speed Telegram bot integration
+- Telegram queue: up to 2 pending downloads and 2 free downloads per day
+- Features:
+  - TeraBox and Diskwala bots
+  - Premium account status shared with the website
 
-## Premium VIP Plans (Unlimited Downloads & Streams)
-- **Starter 24-Hour Pass**: ₹9 / 24 Hours
-- **Pro 1-Month VIP**: ₹99 / 30 Days
-- **Quarterly 3-Month Pass**: ₹249 / 90 Days (Most Popular)
-- **VIP Annual Pass**: ₹999 / 365 Days (Best Value - Save 60%)
+## Premium Plans
+- **3-Day Premium**: ₹29
+- **7-Day Premium**: ₹49
+- **15-Day Premium**: ₹79
+- **30-Day Premium**: ₹149
 
 ### Premium Features:
-- Unlimited daily links (zero quota caps)
-- Dedicated VIP High-Speed CDN proxy pipeline
-- Full 1080p & 4K UHD streaming
-- Direct one-click MP4 file downloads
-- Ad-free, instant cloud server unlocking
-- Priority 24/7 VIP assistance
+- Up to 20 queued downloads
+- Up to 2 GB per Telegram delivery (requires the local Telegram Bot API server)
+- Telegram delivery messages are deleted after one hour

@@ -94,12 +94,17 @@ export default defineConfig({
                     }
 
                     const isDiskwala = /diskwala/i.test(targetUrl);
-                    const apiKey = process.env.TERABOXDL_API_KEY || process.env.DISKWALA_API_KEY || 'tbx_j5FEgvZ9LgIe0dL8gdNStpHhk-shEik2L0fM4-LtR2Q';
-                    const apiSecret = process.env.TERABOXDL_API_SECRET || process.env.DISKWALA_API_SECRET || '77QTRbqibeEh0ECMWbnQa9G9YGaEydLPq0kf5O4uxtqZTIHS39mP_6W1pPvuZ5v-';
+                    const apiKey = process.env.TERABOXDL_API_KEY || process.env.DISKWALA_API_KEY;
+                    const apiSecret = process.env.TERABOXDL_API_SECRET || process.env.DISKWALA_API_SECRET;
                     const apiBaseUrl = (process.env.TERABOXDL_API_URL || 'https://api.teraboxdl.site').replace(/\/+$/, '');
 
                     res.setHeader('Content-Type', 'application/json');
                     res.setHeader('Access-Control-Allow-Origin', '*');
+                    if (!apiKey || !apiSecret) {
+                      res.statusCode = 503;
+                      res.end(JSON.stringify({ success: false, status: 'error', error: 'API not configured.' }));
+                      return;
+                    }
 
                     if (isDiskwala) {
                       const upstreamEndpoint = `${apiBaseUrl}/v1/diskwala/extract`;
@@ -307,16 +312,22 @@ export default defineConfig({
                   res.setHeader('Access-Control-Allow-Origin', '*');
 
                   const keyId = process.env.RAZORPAY_KEY_ID || process.env.PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_TzwwtKPEYYEiHK';
-                  const keySecret = process.env.RAZORPAY_KEY_SECRET || 'n37CwlaDEBvgBcF8VM64XsYc';
+                  const keySecret = process.env.RAZORPAY_KEY_SECRET;
                   const supabaseUrl = (process.env.PUBLIC_SUPABASE_URL || 'https://fyjeyhrkuuuxxwhjnhov.supabase.co').replace(/\/+$/, '');
                   const anonKey = process.env.PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5amV5aHJrdXV1eHh3aGpuaG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTcxNTAsImV4cCI6MjEwNzc5MzE1MH0.eZIc7JQ9X3niGjNTjGmiztedCqwKpeEWrDFgE9c2VOw';
 
                   const plans = {
-                    plan_starter_24h: { id: 'plan_starter_24h', name: 'Turbo 24h VIP', price: 9, days: 1 },
-                    plan_pro_monthly: { id: 'plan_pro_monthly', name: 'Pro Monthly VIP', price: 99, days: 30 },
-                    plan_quarterly_3m: { id: 'plan_quarterly_3m', name: 'Ultra Quarterly VIP', price: 249, days: 90 },
-                    plan_unlimited_year: { id: 'plan_unlimited_year', name: 'Elite Annual VIP', price: 999, days: 365 }
+                    plan_3day: { id: 'plan_3day', name: '3-Day Premium', price: 29, days: 3 },
+                    plan_7day: { id: 'plan_7day', name: '7-Day Premium', price: 49, days: 7 },
+                    plan_15day: { id: 'plan_15day', name: '15-Day Premium', price: 79, days: 15 },
+                    plan_30day: { id: 'plan_30day', name: '30-Day Premium', price: 149, days: 30 }
                   };
+
+                  if (!keyId || !keySecret) {
+                    res.statusCode = 503;
+                    res.end(JSON.stringify({ success: false, error: 'Payment Not Configured', details: 'Razorpay server credentials must be configured.' }));
+                    return;
+                  }
 
                   try {
                     if (paymentSubPath === 'create-order') {
@@ -476,7 +487,12 @@ export default defineConfig({
 
                     if (paymentSubPath === 'webhook') {
                       const sig = req.headers['x-razorpay-signature'];
-                      const whSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'terawala_whsec_live_2026';
+                      const whSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+                      if (!whSecret) {
+                        res.statusCode = 503;
+                        res.end(JSON.stringify({ error: 'Payment webhook is not configured.' }));
+                        return;
+                      }
                       const expectedSig = crypto.createHmac('sha256', whSecret).update(bodyStr).digest('hex');
                       if (sig !== expectedSig) {
                         res.statusCode = 400;

@@ -42,7 +42,8 @@ export async function onRequest(context: {
   }
 
   // Only apply API rate limiting to /api/* paths
-  if (url.pathname.startsWith('/api/')) {
+  const isTelegramWebhook = url.pathname === '/api/telegram/webhook' || url.pathname === '/api/telegram/webhook/';
+  if (url.pathname.startsWith('/api/') && !isTelegramWebhook) {
     const clientIp = request.headers.get('cf-connecting-ip') ||
       request.headers.get('x-real-ip') ||
       request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||

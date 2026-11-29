@@ -1,0 +1,35 @@
+FROM ubuntu:22.04 AS build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    cmake \
+    gperf \
+    git \
+    g++ \
+    make \
+    libssl-dev \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --recursive --depth 1 https://github.com/tdlib/telegram-bot-api.git /src/telegram-bot-api
+WORKDIR /src/telegram-bot-api
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build build --target install --parallel 2
+
+FROM ubuntu:22.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libatomic1 \
+    libstdc++6 \
+    libssl3 \
+    zlib1g \
+    && rm -rf /var/lib/apt/lists/* && \
+    groupadd --system --gid 10001 telegram-api && \
+    useradd --system --uid 10001 --gid 10001 --home-dir /data telegram-api && \
+    mkdir -p /data/bot-api /data/downloads && \
+    chown -R telegram-api:telegram-api /data
+
+COPY --from=build /usr/local/bin/telegram-bot-api /usr/local/bin/telegram-bot-api
+USER telegram-api
+ENTRYPOINT ["/usr/local/bin/telegram-bot-api"]

@@ -201,7 +201,6 @@ import { APP_CONFIG } from '../utils/config';
               </div>
             </a>
 
-            <!-- Conditional Admin Console Link -->
             <a href="/admin/" class="user-menu-item item-admin" id="header-admin-link" style="display: none;">
               <div class="menu-item-icon icon-shield">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -209,8 +208,19 @@ import { APP_CONFIG } from '../utils/config';
                 </svg>
               </div>
               <div class="menu-item-texts">
-                <span class="menu-item-title" style="color: #f87171;">Admin Console</span>
-                <span class="menu-item-sub">Super admin control</span>
+                <span class="menu-item-title" style="color: #f87171;">Super Admin Dashboard</span>
+                <span class="menu-item-sub">Manage users, partners &amp; payouts</span>
+              </div>
+            </a>
+            <a href="/sales-dashboard/" class="user-menu-item" id="header-sales-link" style="display: none;">
+              <div class="menu-item-icon icon-gold">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-5 5"></path>
+                </svg>
+              </div>
+              <div class="menu-item-texts">
+                <span class="menu-item-title">Sales Partner Dashboard</span>
+                <span class="menu-item-sub">Sales, commission &amp; withdrawals</span>
               </div>
             </a>
           </div>
@@ -1686,6 +1696,7 @@ import { APP_CONFIG } from '../utils/config';
   const menuUserName = document.getElementById('menu-user-name');
   const menuUserBadge = document.getElementById('menu-user-badge');
   const headerAdminLink = document.getElementById('header-admin-link');
+  const headerSalesLink = document.getElementById('header-sales-link');
   const headerSignoutBtn = document.getElementById('header-signout-btn');
   const mobileAuthBtn = document.getElementById('mobile-auth-action-btn');
   const mobileSheetDashLink = document.getElementById('mobile-sheet-dash-link');
@@ -1712,6 +1723,7 @@ import { APP_CONFIG } from '../utils/config';
                         currentUser.app_metadata?.role === 'admin' ||
                         currentUser.email === 'sohanmandal2005@gmail.com' ||
                         currentUser.email?.startsWith('admin@');
+        const isSalesAgent = Boolean(profile?.sales_agent) || isAdmin;
         const isVip = profile?.subscription_tier === 'premium' || 
                       profile?.subscription_tier === 'vip' || 
                       currentUser.user_metadata?.subscription_tier === 'premium' ||
@@ -1726,10 +1738,10 @@ import { APP_CONFIG } from '../utils/config';
 
         const tierTag = document.getElementById('header-auth-tier-tag');
         const planName = profile?.subscription_plan_name || 
-          (profile?.subscription_tier === 'vip_turbo' ? 'Turbo 24h VIP' :
-           profile?.subscription_tier === 'vip_pro' ? 'Pro Monthly VIP' :
-           profile?.subscription_tier === 'vip_ultra' ? 'Ultra Quarterly VIP' :
-           profile?.subscription_tier === 'vip_elite' ? 'Elite Annual VIP' :
+          (profile?.subscription_tier === 'vip_3day' ? '3-Day Premium' :
+           profile?.subscription_tier === 'vip_7day' ? '7-Day Premium' :
+           profile?.subscription_tier === 'vip_15day' ? '15-Day Premium' :
+           profile?.subscription_tier === 'vip_30day' ? '30-Day Premium' :
            isVip ? 'VIP Member' : 'Free Member');
 
         if (tierTag) {
@@ -1750,6 +1762,9 @@ import { APP_CONFIG } from '../utils/config';
           if (isAdmin) {
             menuUserBadge.innerHTML = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" style="margin-right:4px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>SUPER ADMIN`;
             menuUserBadge.className = 'menu-user-badge is-admin is-premium';
+          } else if (isSalesAgent) {
+            menuUserBadge.textContent = 'SALES PARTNER';
+            menuUserBadge.className = 'menu-user-badge is-premium';
           } else if (isVip) {
             menuUserBadge.innerHTML = `<svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24" style="margin-right:4px"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${planName.toUpperCase()}`;
             menuUserBadge.className = 'menu-user-badge is-premium';
@@ -1759,6 +1774,9 @@ import { APP_CONFIG } from '../utils/config';
           }
         }
 
+        if (headerSalesLink && isSalesAgent) {
+          headerSalesLink.style.display = 'flex';
+        }
         if (headerAdminLink && isAdmin) {
           headerAdminLink.style.display = 'flex';
         }

@@ -5,6 +5,7 @@ interface Env {
   DISKWALA_API_SECRET?: string;
   TERABOXDL_API_URL?: string;
   TURNSTILE_SECRET_KEY?: string;
+  TELEGRAM_RESOLVER_SECRET?: string;
 }
 
 interface RequestContext {
@@ -16,6 +17,7 @@ const ALLOWED_HOSTS = [
   'terabox.com', 'www.terabox.com',
   'teraboxapp.com', 'www.teraboxapp.com',
   'terabox.app',
+  'teraboxlink.com', 'www.teraboxlink.com',
   '1024tera.com', 'www.1024tera.com',
   '1024terabox.com', 'www.1024terabox.com',
   'terasharelink.com', 'www.terasharelink.com',
@@ -32,6 +34,15 @@ const ALLOWED_HOSTS = [
   'diskwala.com', 'www.diskwala.com',
   'flezen.com', 'www.flezen.com'
 ];
+
+function secureTimingCompare(expected: string, supplied: string): boolean {
+  if (expected.length !== supplied.length) return false;
+  let difference = 0;
+  for (let index = 0; index < expected.length; index++) {
+    difference |= expected.charCodeAt(index) ^ supplied.charCodeAt(index);
+  }
+  return difference === 0;
+}
 
 async function generateHmacSignature(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
@@ -69,7 +80,13 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
   };
 
   try {
-    const body = await context.request.json().catch(() => null) as { url?: string; turnstile_token?: string; provider?: string } | null;
+    const body = await context.request.json().catch(() => null) as {
+      url?: string;
+      turnstile_token?: string;
+      provider?: string;
+      page?: number;
+      dir_path?: string;
+    } | null;
     
     if (!body || !body.url || typeof body.url !== 'string') {
       return new Response(JSON.stringify({ 
@@ -83,13 +100,33 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
     }
 
     const targetUrl = body.url.trim();
+    const page = Number.isInteger(body.page) && Number(body.page) >= 1 && Number(body.page) <= 100
+      ? Number(body.page)
+      : 1;
+    const dirPath = typeof body.dir_path === 'string' && body.dir_path.length <= 2048
+      ? body.dir_path
+      : '';
+    if (page > 1 || dirPath) {
+      const expectedSecret = context.env?.TELEGRAM_RESOLVER_SECRET || '';
+      const suppliedSecret = context.request.headers.get('x-telegram-resolver-secret') || '';
+      if (expectedSecret.length < 32 || !secureTimingCompare(expectedSecret, suppliedSecret)) {
+        return new Response(JSON.stringify({
+          status: 'error',
+          error: 'Unauthorized',
+          details: 'Folder pagination is available only to the configured Telegram bot.'
+        }), {
+          status: 403,
+          headers: corsHeaders
+        });
+      }
+    }
 
     // Validate URL protocol & host
     let parsed: URL;
     try {
       const formatted = /^https?:\/\//i.test(targetUrl) ? targetUrl : `https://${targetUrl}`;
       parsed = new URL(formatted);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
         throw new Error('Invalid protocol');
       }
     } catch {
@@ -104,24 +141,9 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
     }
 
     const host = parsed.hostname.toLowerCase();
-    const isDiskwala = host.includes('diskwala') || host.includes('diskwalaa');
-    const isFlezen = host.includes('flezen');
-    const isTerabox = (
-      host.includes('terabox') ||
-      host.includes('1024tera') ||
-      host.includes('dubox') ||
-      host.includes('mirrobox') ||
-      host.includes('nephobox') ||
-      host.includes('4funbox') ||
-      host.includes('momerybox') ||
-      host.includes('freeterabox') ||
-      host.includes('terasharelink') ||
-      host.includes('terafileshare') ||
-      host.includes('teradrive') ||
-      host.includes('tibabox')
-    );
-
-    const isAllowed = isDiskwala || isFlezen || isTerabox || ALLOWED_HOSTS.some(allowed => host === allowed || host.endsWith('.' + allowed));
+    const allowedRootHosts = ALLOWED_HOSTS.filter((allowed) => !allowed.startsWith('www.'));
+    const matchesHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+    const isAllowed = allowedRootHosts.some(matchesHost);
     if (!isAllowed) {
       return new Response(JSON.stringify({
         status: 'error',
@@ -132,6 +154,8 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
         headers: corsHeaders
       });
     }
+    const isDiskwala = matchesHost('diskwala.com');
+    const isFlezen = matchesHost('flezen.com');
 
     // Optional Turnstile token verification
     const turnstileToken = context.request.headers.get('cf-turnstile-response') || body.turnstile_token;
@@ -161,9 +185,19 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
     }
 
     // Secure API key & secret retrieval from server environment
-    const apiKey = context.env?.TERABOXDL_API_KEY || context.env?.DISKWALA_API_KEY || 'tbx_j5FEgvZ9LgIe0dL8gdNStpHhk-shEik2L0fM4-LtR2Q';
-    const apiSecret = context.env?.TERABOXDL_API_SECRET || context.env?.DISKWALA_API_SECRET || '77QTRbqibeEh0ECMWbnQa9G9YGaEydLPq0kf5O4uxtqZTIHS39mP_6W1pPvuZ5v-';
+    const apiKey = (isDiskwala ? context.env?.DISKWALA_API_KEY : context.env?.TERABOXDL_API_KEY) || '';
+    const apiSecret = context.env?.TERABOXDL_API_SECRET || '';
     const apiBaseUrl = (context.env?.TERABOXDL_API_URL || 'https://api.teraboxdl.site').replace(/\/+$/, '');
+    if (!apiKey || (!isDiskwala && !apiSecret)) {
+      return new Response(JSON.stringify({
+        status: 'error',
+        error: 'Resolver Not Configured',
+        details: 'The video resolver credentials are not configured on the server.'
+      }), {
+        status: 503,
+        headers: corsHeaders
+      });
+    }
 
     let upstreamData: any = null;
     let upstreamStatus = 200;
@@ -246,7 +280,7 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
     } else {
       // TeraBox (and Flezen / Other Supported) Extraction via Signed /v1/api
       const endpoint = `${apiBaseUrl}/v1/api`;
-      const bodyObj = { url: targetUrl, dir_path: "", page: 1 };
+      const bodyObj = { url: targetUrl, dir_path: dirPath, page };
       const bodyStr = JSON.stringify(bodyObj);
       const timestamp = Math.floor(Date.now() / 1000).toString();
       const stringToSign = `POST/v1/api${timestamp}${bodyStr}`;
@@ -291,8 +325,8 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
       }
 
       // Map TeraBox list items to normalized schema
-      const rawList = Array.isArray(upstreamData.list) && upstreamData.list.length > 0 
-        ? upstreamData.list 
+      const rawList = Array.isArray(upstreamData.list)
+        ? upstreamData.list
         : [upstreamData];
 
       const mappedList = rawList.map((item: any) => {
@@ -306,6 +340,10 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
           name: fileName,
           title: fileName,
           filename: fileName,
+          path: item.path || item.server_filename || fileName,
+          isDirectory: item.isdir === 1 || item.isdir === '1' || item.isdir === true ||
+            item.is_dir === 1 || item.is_dir === '1' || item.is_dir === true ||
+            item.isDirectory === true || item.type === 'dir' || item.type === 'directory',
           size: item.size,
           size_formatted: sizeFormatted,
           formattedSize: sizeFormatted,
@@ -321,6 +359,18 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
           type: 'video/mp4'
         };
       });
+
+      if (mappedList.length === 0) {
+        return new Response(JSON.stringify({
+          success: false,
+          status: 'error',
+          error: 'No Files Found',
+          details: 'No downloadable files were found in this folder.'
+        }), {
+          status: 404,
+          headers: corsHeaders
+        });
+      }
 
       const primaryVideo = mappedList[0];
       const normalizedVideo = {
@@ -343,6 +393,8 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
         list: mappedList,
         total_files: mappedList.length,
         total_size: upstreamData.total_size,
+        page,
+        has_more: upstreamData.has_more ?? upstreamData.hasMore ?? false,
         credits_remaining: upstreamData.credits_remaining
       }), {
         status: 200,

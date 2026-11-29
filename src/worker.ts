@@ -4,6 +4,9 @@ import { onRequestPost as turnstilePost, onRequestOptions as turnstileOptions } 
 import { onRequestPost as createOrderPost, onRequestOptions as createOrderOptions } from '../functions/api/payment/create-order';
 import { onRequestPost as verifyPaymentPost, onRequestOptions as verifyPaymentOptions } from '../functions/api/payment/verify';
 import { onRequestPost as webhookPost } from '../functions/api/payment/webhook';
+import { onRequestGet as telegramLinkStatusGet, onRequestPost as telegramLinkStartPost } from '../functions/api/telegram/link';
+import { onRequestPost as telegramResolverPost } from '../functions/api/telegram/resolve';
+import { onRequestPost as telegramWebhookPost } from '../functions/api/telegram/webhook';
 import { onRequest as middlewareOnRequest } from '../functions/_middleware';
 
 export interface Env {
@@ -22,6 +25,14 @@ export interface Env {
   PUBLIC_SUPABASE_URL?: string;
   PUBLIC_SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_BOT_USERNAME?: string;
+  TELEGRAM_WEBHOOK_SECRET?: string;
+  TELEGRAM_HELP_IMAGE_URL?: string;
+  DISKWALA_BOT_USERNAME?: string;
+  FLEZEN_BOT_USERNAME?: string;
+  TERABOX_BOT_USERNAME?: string;
+  TELEGRAM_RESOLVER_SECRET?: string;
 }
 
 export default {
@@ -35,6 +46,17 @@ export default {
       next: async () => {
         // Handle OPTIONS preflight for all /api routes
         if (request.method === 'OPTIONS') {
+          if (pathname.startsWith('/api/telegram')) {
+            return new Response(null, {
+              status: 204,
+              headers: {
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+                'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Telegram-Bot-Api-Secret-Token',
+                'Access-Control-Max-Age': '86400'
+              }
+            });
+          }
           if (pathname.startsWith('/api/payment/create-order')) return createOrderOptions();
           if (pathname.startsWith('/api/payment/verify')) return verifyPaymentOptions();
           if (pathname.startsWith('/api/health')) return healthOptions();
@@ -105,6 +127,44 @@ export default {
         if (pathname === '/api/payment/webhook' || pathname === '/api/payment/webhook/') {
           if (request.method === 'POST') {
             return webhookPost({ request, env });
+          }
+          return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+            status: 405,
+            headers: { 'Content-Type': 'application/json', 'Allow': 'POST' }
+          });
+        }
+
+        if (pathname === '/api/telegram/link/start' || pathname === '/api/telegram/link/start/') {
+          if (request.method === 'POST') return telegramLinkStartPost({ request, env });
+          return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+            status: 405,
+            headers: { 'Content-Type': 'application/json', 'Allow': 'POST, OPTIONS' }
+          });
+        }
+
+        if (pathname === '/api/telegram/link/status' || pathname === '/api/telegram/link/status/') {
+          if (request.method === 'GET') return telegramLinkStatusGet({ request, env });
+          return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+            status: 405,
+            headers: { 'Content-Type': 'application/json', 'Allow': 'GET, OPTIONS' }
+          });
+        }
+
+        if (pathname === '/api/telegram/resolve' || pathname === '/api/telegram/resolve/') {
+          if (request.method === 'POST') return telegramResolverPost({ request, env });
+          return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+            status: 405,
+            headers: { 'Content-Type': 'application/json', 'Allow': 'POST, OPTIONS' }
+          });
+        }
+
+        if (pathname === '/api/telegram/webhook' || pathname === '/api/telegram/webhook/') {
+          if (request.method === 'POST') {
+            return telegramWebhookPost({
+              request,
+              env,
+              waitUntil: ctx?.waitUntil ? (promise) => ctx.waitUntil(promise) : undefined
+            });
           }
           return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
             status: 405,

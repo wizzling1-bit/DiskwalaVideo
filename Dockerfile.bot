@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TELEGRAM_DOWNLOAD_DIR=/data/downloads
+
+WORKDIR /app
+COPY telegram_bot.py /app/telegram_bot.py
+COPY assets /app/assets
+
+RUN mkdir -p /data/downloads && \
+    groupadd --system --gid 10001 bot && \
+    useradd --system --uid 10001 --gid 10001 --home-dir /app bot && \
+    chown -R bot:bot /app /data
+
+USER bot
+CMD ["python", "/app/telegram_bot.py"]

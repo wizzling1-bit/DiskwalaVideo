@@ -4,6 +4,15 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-09",
   "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
@@ -11,8 +20,15 @@
   "vars": {
     "PUBLIC_SITE_URL": "https://terawala.in",
     "TERABOXDL_API_URL": "https://api.teraboxdl.site",
-    "PUBLIC_RAZORPAY_KEY_ID": "rzp_live_TzwwtKPEYYEiHK",
-    "RAZORPAY_KEY_ID": "rzp_live_TzwwtKPEYYEiHK",
+    "TELEGRAM_BOT_USERNAME": "Terawala_premium_bot",
+    "TELEGRAM_PAYMENTS_ENABLED": "true",
+    "TELEGRAM_DASHBOARD_URL": "https://terawala.wizzling1.workers.dev",
+    "TELEGRAM_HELP_IMAGE_URL": "https://terawala.wizzling1.workers.dev/telegram-help.png",
+    "TELEGRAM_WELCOME_IMAGE_URL": "https://terawala.wizzling1.workers.dev/telegram-welcome.png",
+    "DISKWALA_BOT_USERNAME": "Diskwala_tera_bot",
+    "FLEZEN_BOT_USERNAME": "Flezenterabot",
+    "TERABOX_BOT_USERNAME": "Terabox_tera_bot",
+    "PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5amV5aHJrdXV1eHh3aGpuaG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTcxNTAsImV4cCI6MjEwNzc5MzE1MH0.eZIc7JQ9X3niGjNTjGmiztedCqwKpeEWrDFgE9c2VOw",
     "PUBLIC_SUPABASE_URL": "https://fyjeyhrkuuuxxwhjnhov.supabase.co"
   }
 }

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && esbuild src/worker.ts --bundle --format=esm --platform=neutral --outfile=dist/_worker.js",
+    "worker:dev": "npm run build && wrangler dev",
+    "bot:webhook:set": "node scripts/set-telegram-webhook.mjs",
     "preview": "astro preview",
     "typecheck": "tsc --noEmit",
     "deploy": "npm run build && wrangler deploy"

@@ -4,13 +4,18 @@
  * Main Keywords: TeraWala, terabox video downloader, diskwala video downloader, online video player
  */
 
+const publicTelegramBotUsername =
+  (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_TELEGRAM_BOT_USERNAME) ||
+  (typeof process !== 'undefined' && process.env?.PUBLIC_TELEGRAM_BOT_USERNAME) ||
+  'Terawala_premium_bot';
+
 export const APP_CONFIG = {
   siteName: 'TeraWala — Terabox & Diskwala Video Downloader & Online Video Player',
   siteUrl: 'https://terawala.in',
   brandShort: 'TeraWala',
   
   // Official Telegram Community Link (Updated to official)
-  telegramBotUrl: 'https://telegram.me/terawala_official',
+  telegramBotUrl: `https://t.me/${publicTelegramBotUsername.replace(/^@/, '')}`,
   telegramChannelUrl: 'https://telegram.me/terawala_official',
 
   // Daily Free Quota
@@ -27,81 +32,74 @@ export const APP_CONFIG = {
     keyId: (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_RAZORPAY_KEY_ID) || (typeof process !== 'undefined' && process.env?.PUBLIC_RAZORPAY_KEY_ID) || 'rzp_live_TzwwtKPEYYEiHK'
   },
 
-  // Pricing Plans (Updated: ₹9 / 24h, ₹99 / 1m, ₹249 / 3m, ₹999 / 1y)
+  // Premium plans
   plans: [
     {
-      id: 'plan_starter_24h',
-      tierCode: 'vip_turbo',
-      name: 'Turbo 24h VIP',
-      price: 9,
-      period: '24 Hours',
-      days: 1,
+      id: 'plan_3day',
+      tierCode: 'vip_3day',
+      name: '3-Day Premium',
+      price: 29,
+      period: '3 Days',
+      days: 3,
       links: 'Unlimited',
       badge: 'Quick Pass',
-      description: 'Ideal for quick batch downloads and single-day HD binge streaming.',
+      description: 'A short Premium pass for quick downloads.',
       features: [
-        'Unlimited Links for 24 Hours',
-        'Instant Cloud Server Unlocking',
-        'Full 1080p HD Stream Online',
-        'Direct High-Speed MP4 Downloads',
-        'Zero Waiting Queue'
+        'Premium access for 3 days',
+        '20 queued downloads',
+        'Large-file delivery up to 2 GB',
+        'Temporary Telegram delivery'
       ]
     },
     {
-      id: 'plan_pro_monthly',
-      tierCode: 'vip_pro',
-      name: 'Pro Monthly VIP',
-      price: 99,
+      id: 'plan_7day',
+      tierCode: 'vip_7day',
+      name: '7-Day Premium',
+      price: 49,
+      period: '7 Days',
+      days: 7,
+      links: 'Unlimited',
+      badge: '',
+      description: 'A week of faster, higher-capacity downloads.',
+      features: [
+        'Premium access for 7 days',
+        '20 queued downloads',
+        'Large-file delivery up to 2 GB',
+        'Temporary Telegram delivery'
+      ]
+    },
+    {
+      id: 'plan_15day',
+      tierCode: 'vip_15day',
+      name: '15-Day Premium',
+      price: 79,
+      period: '15 Days',
+      days: 15,
+      badge: 'Best Value',
+      links: 'Unlimited',
+      description: 'More time for regular downloads and folders.',
+      features: [
+        'Premium access for 15 days',
+        '20 queued downloads',
+        'Large-file delivery up to 2 GB',
+        'Temporary Telegram delivery'
+      ]
+    },
+    {
+      id: 'plan_30day',
+      tierCode: 'vip_30day',
+      name: '30-Day Premium',
+      price: 149,
       period: '30 Days',
       days: 30,
+      badge: '',
       links: 'Unlimited',
-      badge: 'Popular Choice',
-      description: 'The standard VIP pass for regular viewers, power converters, and daily binge watchers.',
+      description: 'The full month Premium plan for frequent downloads.',
       features: [
-        'Unlimited Links for 30 Days',
-        'Dedicated VIP High-Speed CDN',
-        '1080p Full HD & 4K Streaming',
-        'One-Click Direct Downloads',
-        'Zero Advertisements or Popups',
-        'Priority Customer Support'
-      ]
-    },
-    {
-      id: 'plan_quarterly_3m',
-      tierCode: 'vip_ultra',
-      name: 'Ultra Quarterly VIP',
-      price: 249,
-      period: '90 Days',
-      days: 90,
-      badge: 'Power Binge',
-      links: 'Unlimited',
-      description: 'Most popular VIP package for non-stop streaming and unlimited link conversions.',
-      features: [
-        'Unlimited Links for 90 Days',
-        'Maximum CDN Speed Priority',
-        'Instant 4K Playback & Batch Links',
-        'Multi-Device Browser Access',
-        'Ad-Free Clean Experience',
-        'Priority 24/7 VIP Assistance'
-      ]
-    },
-    {
-      id: 'plan_unlimited_year',
-      tierCode: 'vip_elite',
-      name: 'Elite Annual VIP',
-      price: 999,
-      period: '365 Days',
-      days: 365,
-      badge: 'Best Value (Save 60%)',
-      links: 'Unlimited',
-      description: 'Unrestricted high-speed access for a whole year at less than ₹83/month.',
-      features: [
-        'Unlimited Links for 365 Days',
-        'Highest Priority Cloud Pipeline',
-        'Instant 4K Playback & Folder Links',
-        'VIP Telegram Channel Access',
-        'Early Access to New Platform Tools',
-        'Dedicated VIP Account Priority'
+        'Premium access for 30 days',
+        '20 queued downloads',
+        'Large-file delivery up to 2 GB',
+        'Temporary Telegram delivery'
       ]
     }
   ],
@@ -113,6 +111,8 @@ export const APP_CONFIG = {
     'teraboxapp.com',
     'www.teraboxapp.com',
     'terabox.app',
+    'teraboxlink.com',
+    'www.teraboxlink.com',
     '1024tera.com',
     'www.1024tera.com',
     '1024terabox.com',
@@ -129,6 +129,16 @@ export const APP_CONFIG = {
     'www.4funbox.com',
     'terabox.link',
     'www.terabox.link',
+    'teraboxshare.com',
+    'www.teraboxshare.com',
+    'tibabox.com',
+    'www.tibabox.com',
+    'dubox.com',
+    'www.dubox.com',
+    'momerybox.com',
+    'www.momerybox.com',
+    'terafileshare.com',
+    'www.terafileshare.com',
     'diskwala.com',
     'www.diskwala.com',
     'flezen.com',

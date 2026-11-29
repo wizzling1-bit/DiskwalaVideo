@@ -1,5 +1,8 @@
 # Dependencies
 node_modules/
+__pycache__/
+*.py[cod]
+telegram-downloads/
 
 # Production build output
 dist/
@@ -11,6 +14,7 @@ dist/
 .env
 .env.*
 !.env.example
+.dev.vars*
 
 # IDE & Editor files
 .vscode/

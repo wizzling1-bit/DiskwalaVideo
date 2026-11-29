@@ -4,7 +4,7 @@
 -- ==============================================================================
 
 -- 1. Ensure is_admin helper is robust, non-bypassable, and runs with SECURITY DEFINER
-CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid)
+CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid DEFAULT auth.uid())
 RETURNS boolean AS $$
 BEGIN
   IF p_user_id IS NULL THEN
@@ -236,19 +236,72 @@ RETURNS jsonb AS $$
 DECLARE
   v_end timestamptz;
   v_user_email text;
+  v_expected_amount numeric;
+  v_expected_days integer;
+  v_plan_name text;
 BEGIN
-  -- Authenticated caller must be either the user themselves or an administrator
-  IF auth.uid() IS NULL OR (auth.uid() != p_user_id AND NOT public.is_admin(auth.uid())) THEN
-    RAISE EXCEPTION 'Access Denied: You cannot activate subscriptions for other accounts.';
+  -- Only trusted server code may activate a subscription after verifying payment.
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'Access Denied: subscription activation is server-only.';
   END IF;
 
-  -- Validate payment reference
-  IF p_razorpay_payment_id IS NULL OR length(trim(p_razorpay_payment_id)) < 4 THEN
-    RAISE EXCEPTION 'Invalid payment reference: payment ID is required.';
+  CASE p_plan_id
+    WHEN 'plan_3day' THEN
+      v_expected_amount := 29;
+      v_expected_days := 3;
+      v_plan_name := '3-Day Premium';
+    WHEN 'plan_7day' THEN
+      v_expected_amount := 49;
+      v_expected_days := 7;
+      v_plan_name := '7-Day Premium';
+    WHEN 'plan_15day' THEN
+      v_expected_amount := 79;
+      v_expected_days := 15;
+      v_plan_name := '15-Day Premium';
+    WHEN 'plan_30day' THEN
+      v_expected_amount := 149;
+      v_expected_days := 30;
+      v_plan_name := '30-Day Premium';
+    ELSE
+      RAISE EXCEPTION 'Invalid subscription plan.';
+  END CASE;
+
+  IF p_user_id IS NULL
+     OR p_razorpay_payment_id IS NULL
+     OR length(trim(p_razorpay_payment_id)) < 4
+     OR p_amount IS DISTINCT FROM v_expected_amount
+     OR p_days IS DISTINCT FROM v_expected_days THEN
+    RAISE EXCEPTION 'Invalid verified payment data.';
   END IF;
 
-  -- Calculate validity duration
-  v_end := now() + (COALESCE(p_days, 30) || ' days')::interval;
+  -- Serialize retries so the same captured payment can never extend a plan twice.
+  PERFORM pg_advisory_xact_lock(hashtext(p_razorpay_payment_id));
+  IF EXISTS (
+    SELECT 1 FROM public.payments
+    WHERE razorpay_payment_id = p_razorpay_payment_id
+  ) THEN
+    SELECT valid_until INTO v_end
+    FROM public.payments
+    WHERE razorpay_payment_id = p_razorpay_payment_id
+    LIMIT 1;
+
+    RETURN jsonb_build_object(
+      'success', true,
+      'subscription_tier', 'premium',
+      'valid_until', v_end,
+      'already_activated', true
+    );
+  END IF;
+
+  SELECT GREATEST(COALESCE(subscription_end, now()), now())
+         + (v_expected_days || ' days')::interval
+  INTO v_end
+  FROM public.profiles
+  WHERE id = p_user_id;
+
+  IF v_end IS NULL THEN
+    RAISE EXCEPTION 'Subscription profile was not found.';
+  END IF;
 
   -- Resolve user email
   SELECT email INTO v_user_email FROM public.profiles WHERE id = p_user_id;
@@ -276,8 +329,8 @@ BEGIN
     p_user_id,
     v_user_email,
     p_plan_id,
-    p_plan_name,
-    p_amount,
+    v_plan_name,
+    v_expected_amount,
     'INR',
     'success',
     p_razorpay_order_id,
@@ -292,7 +345,7 @@ BEGIN
     subscription_tier = 'premium',
     subscription_status = 'active',
     subscription_end = v_end,
-    subscription_plan_name = p_plan_name,
+    subscription_plan_name = v_plan_name,
     subscription_plan_id = p_plan_id,
     daily_limit = 99999,
     updated_at = now()
@@ -306,7 +359,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
--- Revoke execute from public anon users; grant to authenticated users
-REVOKE EXECUTE ON FUNCTION public.activate_subscription FROM public;
-GRANT EXECUTE ON FUNCTION public.activate_subscription TO authenticated;
+-- Client roles must never be able to activate subscriptions directly.
+REVOKE EXECUTE ON FUNCTION public.activate_subscription FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.activate_subscription TO service_role;
 

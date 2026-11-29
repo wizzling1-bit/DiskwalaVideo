@@ -153,6 +153,10 @@ const breadcrumbs = [
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
             <span>Razorpay Payments</span>
           </button>
+          <button type="button" class="admin-tab-btn" data-tab="tab-referrals">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.71-1.71"></path></svg>
+            <span>Referrals &amp; Payouts</span>
+          </button>
           <button type="button" class="admin-tab-btn" data-tab="tab-links">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
             <span>Link Stream Logs</span>
@@ -238,6 +242,59 @@ const breadcrumbs = [
                 </thead>
                 <tbody id="admin-payments-tbody">
                   <!-- Populated via script -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-referrals" class="admin-tab-content">
+          <div class="table-card">
+            <div class="table-card-header">
+              <div>
+                <h2 class="table-card-title">Sales Partners &amp; Withdrawals</h2>
+                <p class="table-card-sub">Enable partner accounts, review bot Premium earnings, and record manual payouts.</p>
+              </div>
+              <button type="button" class="btn-subtle" id="refresh-referrals-btn">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:0 20px 16px;">
+              <form id="admin-enable-sales-partner-form" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                <label for="admin-sales-partner-email" style="color:var(--text-secondary,#94a3b8);font-size:.85rem;">Enable partner by account email</label>
+                <input id="admin-sales-partner-email" type="email" class="search-input" placeholder="partner@example.com" required />
+                <button type="submit" class="btn-subtle" id="admin-enable-sales-partner-btn">Enable Sales Partner</button>
+              </form>
+              <strong id="admin-referral-feedback" role="status" aria-live="polite"></strong>
+            </div>
+            <div class="table-responsive" style="padding:0 20px 20px;">
+              <h3 style="margin:8px 0 12px;color:var(--text-primary,#f8fafc);">Sales Partner Accounts</h3>
+              <table class="admin-data-table">
+                <thead>
+                  <tr><th>Partner</th><th>Email</th><th>Referral Code</th><th>Access</th><th>Action</th></tr>
+                </thead>
+                <tbody id="admin-sales-partners-tbody">
+                  <tr><td colspan="5">Loading sales partners…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="padding:0 20px 16px;color:var(--text-secondary,#94a3b8);font-size:.9rem;">
+              Pending withdrawal total: <strong id="admin-pending-payout-total" style="color:#10d6a0;">₹0.00</strong>
+            </div>
+            <div class="table-responsive">
+              <table class="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Sales Partner</th>
+                    <th>Withdrawal Amount</th>
+                    <th>UPI ID</th>
+                    <th>Requested</th>
+                    <th>Status / Payment</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-referral-payouts-tbody">
+                  <tr><td colspan="5">Select Referrals &amp; Payouts to load payout requests.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2494,6 +2551,10 @@ const breadcrumbs = [
   const usersTbody = document.getElementById('admin-users-tbody');
   const paymentsTbody = document.getElementById('admin-payments-tbody');
   const linksTbody = document.getElementById('admin-links-tbody');
+  const referralPayoutsTbody = document.getElementById('admin-referral-payouts-tbody');
+  const salesPartnersTbody = document.getElementById('admin-sales-partners-tbody');
+  const referralFeedback = document.getElementById('admin-referral-feedback');
+  const pendingPayoutTotal = document.getElementById('admin-pending-payout-total');
 
   // Viral TeraBox Hub Elements
   const tbvStatTotal = document.getElementById('tbv-stat-total');
@@ -2930,6 +2991,76 @@ const breadcrumbs = [
         paymentsTbody.appendChild(tr);
       });
     }
+  }
+
+  async function loadReferralPayouts() {
+    if (!referralPayoutsTbody || !salesPartnersTbody) return;
+    referralPayoutsTbody.innerHTML = '<tr><td colspan="5">Loading payout requests…</td></tr>';
+    salesPartnersTbody.innerHTML = '<tr><td colspan="5">Loading sales partners…</td></tr>';
+
+    const { data, error } = await getSupabase().rpc('admin_get_referral_overview');
+    if (error) {
+      referralPayoutsTbody.innerHTML = '<tr><td colspan="5">Could not load payout requests.</td></tr>';
+      salesPartnersTbody.innerHTML = '<tr><td colspan="5">Could not load sales partners.</td></tr>';
+      showAdminToast(`Could not load referral management: ${error.message}`, true);
+      return;
+    }
+
+    const partners = allUsersList.filter((partner: any) =>
+      partner.sales_agent || partner.referral_enabled || partner.referral_code || partner.role === 'admin'
+    );
+    salesPartnersTbody.innerHTML = '';
+    if (!partners.length) {
+      salesPartnersTbody.innerHTML = '<tr><td colspan="5">No sales partners are enabled yet.</td></tr>';
+    } else {
+      partners.forEach((partner: any) => {
+        const row = document.createElement('tr');
+        const userId = String(partner.id || '');
+        const enabled = Boolean(partner.sales_agent || partner.role === 'admin');
+        const access = enabled ? 'Enabled' : 'Disabled';
+        const action = partner.role === 'admin'
+          ? 'Super Admin'
+          : enabled
+            ? `<button type="button" class="btn-subtle" data-disable-sales-partner="${escapeHtml(userId)}">Disable</button>`
+            : `<button type="button" class="btn-subtle" data-enable-sales-partner="${escapeHtml(userId)}">Enable</button>`;
+        row.innerHTML = `
+          <td>${escapeHtml(partner.full_name || '—')}</td>
+          <td>${escapeHtml(partner.email || '—')}</td>
+          <td>${escapeHtml(partner.referral_code || '—')}</td>
+          <td>${escapeHtml(access)}</td>
+          <td>${action}</td>
+        `;
+        salesPartnersTbody?.appendChild(row);
+      });
+    }
+
+    const payouts = Array.isArray(data?.payouts) ? data.payouts : [];
+    const pendingAmount = payouts
+      .filter((payout: any) => payout.status === 'pending')
+      .reduce((total: number, payout: any) => total + Number(payout.amount || 0), 0);
+    if (pendingPayoutTotal) pendingPayoutTotal.textContent = `₹${pendingAmount.toFixed(2)}`;
+
+    referralPayoutsTbody.innerHTML = '';
+    if (!payouts.length) {
+      referralPayoutsTbody.innerHTML = '<tr><td colspan="5">No withdrawal requests yet.</td></tr>';
+      return;
+    }
+    payouts.forEach((payout: any) => {
+      const row = document.createElement('tr');
+      const payoutId = String(payout.id || '');
+      const action = payout.status === 'pending'
+        ? `<input type="text" maxlength="120" data-payout-reference placeholder="Transaction reference" aria-label="Transaction reference" />
+           <button type="button" class="btn-subtle" data-mark-payout-paid="${escapeHtml(payoutId)}">Mark paid</button>`
+        : escapeHtml(`${payout.status || 'Unknown'}${payout.transaction_reference ? ` · ${payout.transaction_reference}` : ''}`);
+      row.innerHTML = `
+        <td>${escapeHtml(payout.full_name || payout.email || 'Sales Partner')}<br /><small>${escapeHtml(payout.email || '')}</small></td>
+        <td style="font-weight:800;color:#10d6a0;">₹${escapeHtml(Number(payout.amount || 0).toFixed(2))}</td>
+        <td>${escapeHtml(payout.payout_upi_id || '—')}</td>
+        <td>${escapeHtml(payout.requested_at ? new Date(payout.requested_at).toLocaleString() : '—')}</td>
+        <td>${action}</td>
+      `;
+      referralPayoutsTbody?.appendChild(row);
+    });
   }
 
   async function loadLinks() {
@@ -3919,6 +4050,8 @@ const breadcrumbs = [
       loadTeraboxVideos();
     } else if (tabId === 'tab-payments') {
       loadPayments();
+    } else if (tabId === 'tab-referrals') {
+      loadReferralPayouts();
     } else if (tabId === 'tab-links') {
       loadLinks();
     }
@@ -3968,8 +4101,87 @@ const breadcrumbs = [
   // Refreshes
   document.getElementById('refresh-users-btn')?.addEventListener('click', loadUsers);
   document.getElementById('refresh-payments-btn')?.addEventListener('click', loadPayments);
+  document.getElementById('refresh-referrals-btn')?.addEventListener('click', loadReferralPayouts);
   document.getElementById('refresh-links-btn')?.addEventListener('click', loadLinks);
   document.getElementById('refresh-tbv-btn')?.addEventListener('click', loadTeraboxVideos);
+
+  document.getElementById('admin-enable-sales-partner-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const emailInput = document.getElementById('admin-sales-partner-email') as HTMLInputElement | null;
+    const submitButton = document.getElementById('admin-enable-sales-partner-btn') as HTMLButtonElement | null;
+    if (!emailInput || !submitButton) return;
+
+    submitButton.disabled = true;
+    try {
+      const { data, error } = await getSupabase().rpc('admin_enable_sales_partner_email', {
+        p_email: emailInput.value.trim()
+      });
+      if (error) throw error;
+      emailInput.value = '';
+      if (referralFeedback) {
+        referralFeedback.textContent = `Partner enabled. Referral code: ${data?.referral_code || 'assigned'}`;
+      }
+      showAdminToast(`Sales partner enabled. Referral code: ${data?.referral_code || 'assigned'}`);
+      await Promise.all([loadReferralPayouts(), loadUsers()]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not enable this sales partner.';
+      if (referralFeedback) referralFeedback.textContent = message;
+      showAdminToast(message, true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  salesPartnersTbody?.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const button = target.closest<HTMLButtonElement>('[data-enable-sales-partner], [data-disable-sales-partner]');
+    if (!button) return;
+    const userId = button.dataset.enableSalesPartner || button.dataset.disableSalesPartner;
+    if (!userId) return;
+    const enabled = Boolean(button.dataset.enableSalesPartner);
+    button.disabled = true;
+    try {
+      const { error } = await getSupabase().rpc('admin_set_referrer', {
+        p_user_id: userId,
+        p_enabled: enabled
+      });
+      if (error) throw error;
+      showAdminToast(`Sales partner access ${enabled ? 'enabled' : 'disabled'}.`);
+      await Promise.all([loadReferralPayouts(), loadUsers()]);
+    } catch (error) {
+      showAdminToast(error instanceof Error ? error.message : 'Could not update sales partner access.', true);
+      button.disabled = false;
+    }
+  });
+
+  referralPayoutsTbody?.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const button = target.closest<HTMLButtonElement>('[data-mark-payout-paid]');
+    if (!button) return;
+    const payoutId = button.dataset.markPayoutPaid;
+    const transactionReference = button.parentElement
+      ?.querySelector<HTMLInputElement>('[data-payout-reference]')?.value.trim();
+    if (!payoutId || !transactionReference) {
+      showAdminToast('Enter the transaction reference after sending the payout.', true);
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const { error } = await getSupabase().rpc('admin_mark_referral_payout_paid', {
+        p_payout_id: payoutId,
+        p_transaction_reference: transactionReference
+      });
+      if (error) throw error;
+      showAdminToast('Payout marked as paid.');
+      await loadReferralPayouts();
+    } catch (error) {
+      showAdminToast(error instanceof Error ? error.message : 'Could not update payout status.', true);
+      button.disabled = false;
+    }
+  });
 
   // Logout
   document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {

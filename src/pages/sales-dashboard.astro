@@ -1,0 +1,482 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Sales Dashboard — TeraWala"
+  description="Track premium subscriptions, referral earnings, and payout requests."
+  noindex={true}
+>
+  <main class="sales-page">
+    <div class="sales-container">
+      <header class="sales-header">
+        <a href="/" class="sales-brand"><img src="/logo.svg" alt="" width="34" height="34" /> TeraWala Sales</a>
+        <div class="sales-header-actions">
+          <button type="button" id="sales-signout" class="sales-signout" hidden>Sign out</button>
+        </div>
+      </header>
+
+      <section id="sales-loading" class="sales-card sales-message">
+        <span class="sales-spinner" aria-hidden="true"></span>
+        <p>Loading your sales dashboard…</p>
+      </section>
+
+      <section id="sales-login" class="sales-card sales-message" hidden>
+        <div class="sales-icon">↗</div>
+        <h1>Welcome, Sales Partner</h1>
+        <p>Sign in to view your sales, commission, and withdrawals.</p>
+        <a id="sales-login-link" href="/login/?redirect=%2Fsales-dashboard%2F" class="sales-primary">Sign in</a>
+      </section>
+
+      <section id="sales-access-denied" class="sales-card sales-message" hidden>
+        <div class="sales-icon">!</div>
+        <h1>Sales access not enabled</h1>
+        <p id="sales-access-message">Ask the platform owner to enable your sales account.</p>
+        <a href="/" class="sales-secondary">Back to TeraWala</a>
+      </section>
+
+      <section id="sales-error" class="sales-card sales-message" hidden>
+        <div class="sales-icon">!</div>
+        <h1>Dashboard unavailable</h1>
+        <p id="sales-error-message">We couldn't load your sales information.</p>
+        <button type="button" id="sales-retry" class="sales-secondary">Try again</button>
+      </section>
+
+      <div id="sales-content" hidden>
+        <section class="sales-welcome">
+          <div>
+            <p class="sales-eyebrow">YOUR SALES ACCOUNT</p>
+            <h1>Hello, <span id="sales-name">Partner</span></h1>
+            <p>Share your Telegram bot link. Earn <strong>30% on every verified bot premium sale.</strong></p>
+          </div>
+          <div class="sales-rate">30% <span>COMMISSION</span></div>
+        </section>
+
+        <section class="sales-stats" aria-label="Sales summary">
+          <article class="sales-stat">
+            <span>Premium sales</span>
+            <strong id="sales-count">0</strong>
+          </article>
+          <article class="sales-stat">
+            <span>Total earned</span>
+            <strong id="sales-earned">₹0.00</strong>
+          </article>
+          <article class="sales-stat sales-stat-available">
+            <span>Available to withdraw</span>
+            <strong id="sales-available">₹0.00</strong>
+          </article>
+        </section>
+
+        <section class="sales-card sales-link-card">
+          <div class="sales-section-heading">
+            <div class="sales-step">1</div>
+            <div><h2>Your bot referral link</h2><p>Share this Telegram link in your group. Customers must open the bot through it before buying Premium.</p></div>
+          </div>
+          <div class="sales-copy-row">
+            <input id="sales-referral-link" type="text" readonly aria-label="Your referral link" />
+            <button type="button" id="sales-copy-link" class="sales-primary">Copy link</button>
+          </div>
+          <p id="sales-feedback" class="sales-feedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="sales-card">
+          <div class="sales-section-heading">
+            <div class="sales-step">2</div>
+            <div><h2>Withdraw your earnings</h2><p>Submit a request for any amount up to your available balance.</p></div>
+          </div>
+          <form id="sales-payout-form" class="sales-payout-form">
+            <label for="sales-payout-amount">Withdrawal amount (INR)</label>
+            <div class="sales-copy-row">
+              <input id="sales-payout-amount" type="number" min="0.01" step="0.01" placeholder="Enter amount, e.g. 100" required />
+            </div>
+            <label for="sales-payout-upi">Your UPI ID (where you want to receive payment)</label>
+            <div class="sales-copy-row">
+              <input id="sales-payout-upi" type="text" maxlength="160" placeholder="yourname@upi" autocomplete="off" required />
+              <button type="submit" id="sales-payout-submit" class="sales-primary">Request withdrawal</button>
+            </div>
+          </form>
+          <p class="sales-note">The owner will transfer approved withdrawals manually and update the status here.</p>
+        </section>
+
+        <section class="sales-card">
+          <div class="sales-section-heading">
+            <div class="sales-step">3</div>
+            <div><h2>Your bot Premium sales</h2><p>Commission is added only after Razorpay verifies payment inside the Telegram bot.</p></div>
+          </div>
+          <div class="sales-table-wrap">
+            <table class="sales-table">
+              <thead><tr><th>Buyer</th><th>Platform</th><th>Plan</th><th>Sale</th><th>Your commission</th><th>Date</th></tr></thead>
+              <tbody id="sales-commissions"><tr><td colspan="6">No bot Premium sales yet. Share your Telegram link to get started.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="sales-card">
+          <div class="sales-section-heading">
+            <div class="sales-step">4</div>
+            <div><h2>Withdrawal history</h2><p>Track pending and completed withdrawal requests.</p></div>
+          </div>
+          <div class="sales-table-wrap">
+            <table class="sales-table">
+              <thead><tr><th>Amount</th><th>UPI ID</th><th>Status</th><th>Transaction reference</th><th>Requested</th></tr></thead>
+              <tbody id="sales-payouts"><tr><td colspan="4">No withdrawal requests yet.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sales-admin-panel" class="sales-card" hidden>
+          <div class="sales-section-heading">
+            <div class="sales-step">★</div>
+            <div><h2>Super Admin: partners &amp; withdrawals</h2><p>Enable sales partners and review their bot-sale commissions and payout requests.</p></div>
+          </div>
+          <form id="sales-admin-enable-form" class="sales-admin-form">
+            <label for="sales-admin-partner-email">Enable a partner account by email</label>
+            <div class="sales-copy-row">
+              <input id="sales-admin-partner-email" type="email" placeholder="partner@example.com" required />
+              <button type="submit" id="sales-admin-enable" class="sales-primary">Enable partner</button>
+            </div>
+          </form>
+          <p id="sales-admin-feedback" class="sales-note" role="status" aria-live="polite"></p>
+          <div class="sales-table-wrap">
+            <table class="sales-table">
+              <thead><tr><th>Partner</th><th>Amount</th><th>UPI ID</th><th>Requested</th><th>Payment / status</th></tr></thead>
+              <tbody id="sales-admin-payouts"><tr><td colspan="5">Loading payout requests…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .sales-page { min-height: 75vh; padding: 28px 16px 76px; color: #f8fafc; }
+  .sales-container { max-width: 900px; margin: 0 auto; }
+  .sales-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+  .sales-brand { display: inline-flex; align-items: center; gap: 10px; color: #f8fafc; text-decoration: none; font-weight: 850; }
+  .sales-header-actions { display: flex; align-items: center; gap: 10px; }
+  .sales-signout { border: 1px solid rgba(255,255,255,.14); border-radius: 9px; padding: 9px 13px; color: #e2e8f0; background: rgba(255,255,255,.04); text-decoration: none; font: inherit; font-size: .82rem; cursor: pointer; }
+  .sales-welcome { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px; border: 1px solid rgba(52,211,153,.28); border-radius: 18px; background: linear-gradient(125deg, rgba(6,78,59,.55), rgba(15,23,42,.94)); }
+  .sales-eyebrow { color: #6ee7b7; font-size: .68rem; font-weight: 850; letter-spacing: .14em; }
+  .sales-welcome h1 { margin: 8px 0; font-size: clamp(1.7rem, 5vw, 2.3rem); color: #fff; }
+  .sales-welcome p:last-child { margin: 0; color: #cbd5e1; font-size: .9rem; }
+  .sales-welcome p strong { color: #6ee7b7; }
+  .sales-rate { flex: 0 0 110px; display: grid; place-items: center; width: 110px; height: 110px; border: 1px solid rgba(110,231,183,.4); border-radius: 50%; color: #6ee7b7; font-size: 2rem; font-weight: 900; }
+  .sales-rate span { margin-top: -28px; font-size: .52rem; letter-spacing: .08em; }
+  .sales-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0; }
+  .sales-stat, .sales-card, .sales-message { border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(15,23,42,.86); }
+  .sales-stat { display: grid; gap: 9px; padding: 18px; }
+  .sales-stat span { color: #94a3b8; font-size: .75rem; }
+  .sales-stat strong { color: #f8fafc; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+  .sales-stat-available strong { color: #6ee7b7; }
+  .sales-card { margin-top: 14px; padding: 22px; }
+  .sales-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 17px; }
+  .sales-step { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: rgba(16,185,129,.15); color: #6ee7b7; font-weight: 850; }
+  .sales-section-heading h2 { margin: 0; color: #f8fafc; font-size: 1.05rem; }
+  .sales-section-heading p { margin: 4px 0 0; color: #94a3b8; font-size: .76rem; }
+  .sales-copy-row { display: flex; gap: 10px; }
+  .sales-copy-row input { flex: 1; min-width: 0; padding: 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: rgba(2,6,23,.65); color: #e2e8f0; font: inherit; font-size: .85rem; }
+  .sales-primary, .sales-secondary { display: inline-flex; justify-content: center; align-items: center; padding: 11px 16px; border: 0; border-radius: 9px; background: #10b981; color: #052e25; text-decoration: none; font: inherit; font-size: .82rem; font-weight: 850; cursor: pointer; white-space: nowrap; }
+  .sales-primary:disabled { opacity: .55; cursor: wait; }
+  .sales-secondary { border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: #e2e8f0; }
+  .sales-payout-form label { display: block; margin-bottom: 7px; color: #cbd5e1; font-size: .77rem; }
+  .sales-admin-form label { display: block; margin-bottom: 7px; color: #cbd5e1; font-size: .77rem; }
+  .sales-note, .sales-feedback { min-height: 1em; margin: 10px 0 0; color: #94a3b8; font-size: .74rem; }
+  .sales-feedback { color: #6ee7b7; }
+  .sales-table-wrap { overflow-x: auto; }
+  .sales-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .78rem; }
+  .sales-table th { padding: 11px 12px; color: #94a3b8; font-size: .67rem; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .sales-table td { padding: 12px; border-top: 1px solid rgba(255,255,255,.07); color: #e2e8f0; }
+  .sales-table td input { min-width: 150px; max-width: 190px; padding: 9px; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(2,6,23,.65); color: #e2e8f0; font: inherit; font-size: .75rem; }
+  .sales-message { padding: 40px 24px; text-align: center; }
+  .sales-message h1 { margin: 8px 0; color: #fff; font-size: 1.45rem; }
+  .sales-message p { margin: 0 auto 18px; max-width: 440px; color: #94a3b8; font-size: .88rem; line-height: 1.6; }
+  .sales-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: auto; border-radius: 50%; background: rgba(16,185,129,.14); color: #6ee7b7; font-size: 1.2rem; font-weight: 900; }
+  .sales-spinner { display: inline-block; width: 22px; height: 22px; border: 2px solid rgba(255,255,255,.18); border-top-color: #34d399; border-radius: 50%; animation: sales-spin .7s linear infinite; }
+  @keyframes sales-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 640px) {
+    .sales-page { padding: 20px 12px 56px; }
+    .sales-welcome { align-items: flex-start; padding: 21px; }
+    .sales-rate { flex-basis: 76px; width: 76px; height: 76px; font-size: 1.4rem; }
+    .sales-rate span { margin-top: -20px; font-size: .43rem; }
+    .sales-stats { grid-template-columns: 1fr; gap: 9px; }
+    .sales-stat { padding: 13px 15px; }
+    .sales-stat strong { font-size: 1.2rem; }
+    .sales-card { padding: 17px 14px; }
+    .sales-copy-row { align-items: stretch; flex-direction: column; }
+    .sales-copy-row .sales-primary { width: 100%; }
+  }
+</style>
+
+<script>
+  import { getCurrentUser, getSupabase, getUserProfile, signOutUser } from '../utils/supabase';
+  import { escapeHtml } from '../utils/security';
+  import { APP_CONFIG } from '../utils/config';
+
+  const sections = {
+    loading: document.getElementById('sales-loading'),
+    login: document.getElementById('sales-login'),
+    accessDenied: document.getElementById('sales-access-denied'),
+    error: document.getElementById('sales-error'),
+    content: document.getElementById('sales-content')
+  };
+  const money = (value: number) => `₹${Number(value || 0).toFixed(2)}`;
+  const salesAdminPanel = document.getElementById('sales-admin-panel') as HTMLElement | null;
+  const adminPayoutsBody = document.getElementById('sales-admin-payouts');
+  const adminFeedback = document.getElementById('sales-admin-feedback');
+
+  function showSection(section: HTMLElement | null) {
+    Object.values(sections).forEach((item) => {
+      if (item) item.hidden = item !== section;
+    });
+  }
+
+  async function loadSalesDashboard() {
+    showSection(sections.loading);
+    try {
+      const user = await getCurrentUser();
+      if (!user) {
+        const loginLink = document.getElementById('sales-login-link') as HTMLAnchorElement | null;
+        if (loginLink) loginLink.href = `/login/?redirect=${encodeURIComponent('/sales-dashboard/')}`;
+        showSection(sections.login);
+        return;
+      }
+
+      const profile = await getUserProfile(user.id);
+      if (!profile) throw new Error('Your account profile could not be loaded. Please try again.');
+      const { data, error } = await getSupabase().rpc('get_referral_dashboard');
+      if (error) throw error;
+
+      if (!data?.sales_agent || !data?.enabled || !data?.referral_code) {
+        showSection(sections.accessDenied);
+        return;
+      }
+
+      const name = profile.full_name || user.email?.split('@')[0] || 'Partner';
+      const nameEl = document.getElementById('sales-name');
+      if (nameEl) nameEl.textContent = name;
+      const signout = document.getElementById('sales-signout') as HTMLButtonElement | null;
+      if (signout) signout.hidden = false;
+
+      const linkInput = document.getElementById('sales-referral-link') as HTMLInputElement | null;
+      if (linkInput) {
+        const botLink = new URL(APP_CONFIG.telegramBotUrl);
+        botLink.searchParams.set('start', `ref_${data.referral_code}`);
+        linkInput.value = botLink.toString();
+      }
+      const salesCount = document.getElementById('sales-count');
+      const salesEarned = document.getElementById('sales-earned');
+      const salesAvailable = document.getElementById('sales-available');
+      if (salesCount) salesCount.textContent = String(data.purchases || 0);
+      if (salesEarned) salesEarned.textContent = money(data.earnings);
+      if (salesAvailable) salesAvailable.textContent = money(data.available);
+
+      const commissionsBody = document.getElementById('sales-commissions');
+      const commissions = Array.isArray(data.commission_history) ? data.commission_history : [];
+      if (commissionsBody) {
+        commissionsBody.innerHTML = '';
+        if (!commissions.length) {
+          commissionsBody.innerHTML = '<tr><td colspan="6">No bot Premium sales yet. Share your Telegram link to get started.</td></tr>';
+        } else {
+          commissions.forEach((item: any) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${escapeHtml(item.subscriber_email || 'Customer')}</td>
+              <td>${escapeHtml(item.commission_source || 'Telegram bot')}</td>
+              <td>${escapeHtml(item.plan_name || 'Premium')}</td>
+              <td>${escapeHtml(money(item.payment_amount))}</td>
+              <td>${escapeHtml(money(item.commission_amount))}</td>
+              <td>${escapeHtml(item.created_at ? new Date(item.created_at).toLocaleDateString() : '—')}</td>
+            `;
+            commissionsBody.appendChild(row);
+          });
+        }
+      }
+
+      const payoutsBody = document.getElementById('sales-payouts');
+      const payouts = Array.isArray(data.payouts) ? data.payouts : [];
+      if (payoutsBody) {
+        payoutsBody.innerHTML = '';
+        if (!payouts.length) {
+          payoutsBody.innerHTML = '<tr><td colspan="5">No withdrawal requests yet.</td></tr>';
+        } else {
+          payouts.forEach((item: any) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${escapeHtml(money(item.amount))}</td>
+              <td>${escapeHtml(item.payout_upi_id || '—')}</td>
+              <td>${escapeHtml(item.status || 'pending')}</td>
+              <td>${escapeHtml(item.transaction_reference || '—')}</td>
+              <td>${escapeHtml(item.requested_at ? new Date(item.requested_at).toLocaleDateString() : '—')}</td>
+            `;
+            payoutsBody.appendChild(row);
+          });
+        }
+      }
+
+      const amountInput = document.getElementById('sales-payout-amount') as HTMLInputElement | null;
+      const available = Number(data.available || 0);
+      if (amountInput) amountInput.max = available.toFixed(2);
+      if (salesAdminPanel) {
+        salesAdminPanel.hidden = profile.role !== 'admin';
+        if (profile.role === 'admin') await loadAdminPanel();
+      }
+      showSection(sections.content);
+    } catch (error) {
+      const message = document.getElementById('sales-error-message');
+      if (message) message.textContent = error instanceof Error ? error.message : 'Could not load sales dashboard.';
+      showSection(sections.error);
+    }
+  }
+
+  async function loadAdminPanel() {
+    if (!adminPayoutsBody || !adminFeedback) return;
+    adminPayoutsBody.innerHTML = '<tr><td colspan="5">Loading payout requests…</td></tr>';
+    const { data, error } = await getSupabase().rpc('admin_get_referral_overview');
+    if (error) {
+      adminPayoutsBody.innerHTML = '<tr><td colspan="5">Could not load payout requests.</td></tr>';
+      adminFeedback.textContent = error.message;
+      return;
+    }
+
+    const payouts = Array.isArray(data?.payouts) ? data.payouts : [];
+    adminPayoutsBody.innerHTML = '';
+    if (!payouts.length) {
+      adminPayoutsBody.innerHTML = '<tr><td colspan="5">No payout requests yet.</td></tr>';
+      return;
+    }
+    payouts.forEach((item: any) => {
+      const row = document.createElement('tr');
+      const payoutId = String(item.id || '');
+      const action = item.status === 'pending'
+        ? `<input type="text" maxlength="120" data-transaction-reference aria-label="Transaction reference" placeholder="Transaction reference" required />
+           <button type="button" class="sales-primary" data-mark-paid="${escapeHtml(payoutId)}">Mark paid</button>`
+        : escapeHtml(`${item.status || 'unknown'}${item.transaction_reference ? ` · ${item.transaction_reference}` : ''}`);
+      row.innerHTML = `
+        <td>${escapeHtml(item.full_name || item.email || 'Sales partner')}</td>
+        <td>${escapeHtml(money(item.amount))}</td>
+        <td>${escapeHtml(item.payout_upi_id || '—')}</td>
+        <td>${escapeHtml(item.requested_at ? new Date(item.requested_at).toLocaleDateString() : '—')}</td>
+        <td>${action}</td>
+      `;
+      adminPayoutsBody?.appendChild(row);
+    });
+  }
+
+  document.getElementById('sales-admin-enable-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const emailInput = document.getElementById('sales-admin-partner-email') as HTMLInputElement | null;
+    const enableButton = document.getElementById('sales-admin-enable') as HTMLButtonElement | null;
+    if (!emailInput || !enableButton || !adminFeedback) return;
+    enableButton.disabled = true;
+    adminFeedback.textContent = 'Enabling sales partner…';
+    try {
+      const { data, error } = await getSupabase().rpc('admin_enable_sales_partner_email', {
+        p_email: emailInput.value.trim()
+      });
+      if (error) throw error;
+      emailInput.value = '';
+      adminFeedback.textContent = `Partner enabled. Referral code: ${data?.referral_code || 'assigned'}`;
+    } catch (error) {
+      adminFeedback.textContent = error instanceof Error ? error.message : 'Could not enable this partner.';
+    } finally {
+      enableButton.disabled = false;
+    }
+  });
+
+  adminPayoutsBody?.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const button = target.closest<HTMLButtonElement>('[data-mark-paid]');
+    if (!button || !adminFeedback || !adminPayoutsBody) return;
+    const transactionInput = button.parentElement?.querySelector<HTMLInputElement>('[data-transaction-reference]');
+    const transactionReference = transactionInput?.value.trim();
+    const payoutId = button.dataset.markPaid;
+    if (!payoutId || !transactionReference) {
+      if (adminFeedback) adminFeedback.textContent = 'Enter the payment transaction reference first.';
+      return;
+    }
+
+    button.disabled = true;
+    adminFeedback.textContent = 'Saving payout as paid…';
+    try {
+      const { error } = await getSupabase().rpc('admin_mark_referral_payout_paid', {
+        p_payout_id: payoutId,
+        p_transaction_reference: transactionReference
+      });
+      if (error) throw error;
+      adminFeedback.textContent = 'Payout marked as paid.';
+      await loadAdminPanel();
+    } catch (error) {
+      adminFeedback.textContent = error instanceof Error ? error.message : 'Could not update payout status.';
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('sales-copy-link')?.addEventListener('click', async () => {
+    const input = document.getElementById('sales-referral-link') as HTMLInputElement | null;
+    const feedback = document.getElementById('sales-feedback');
+    if (!input?.value || !feedback) return;
+    try {
+      await navigator.clipboard.writeText(input.value);
+      feedback.textContent = 'Referral link copied. Share it with your customers.';
+    } catch {
+      input.select();
+      feedback.textContent = 'Select and copy the referral link manually.';
+    }
+  });
+
+  document.getElementById('sales-payout-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const amountInput = document.getElementById('sales-payout-amount') as HTMLInputElement | null;
+    const upiInput = document.getElementById('sales-payout-upi') as HTMLInputElement | null;
+    const submit = document.getElementById('sales-payout-submit') as HTMLButtonElement | null;
+    const feedback = document.getElementById('sales-feedback');
+    if (!amountInput || !upiInput || !submit || !feedback) return;
+    const amount = Number(amountInput.value);
+    const upiId = upiInput.value.trim();
+    const max = Number(amountInput.max);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > max) {
+      feedback.textContent = `Enter an amount up to ${money(max)}.`;
+      return;
+    }
+    if (!/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,64}$/.test(upiId)) {
+      feedback.textContent = 'Enter a valid UPI ID, for example yourname@upi.';
+      return;
+    }
+
+    submit.disabled = true;
+    feedback.textContent = 'Submitting withdrawal request…';
+    try {
+      const { error } = await getSupabase().rpc('request_referral_payout', {
+        p_amount: amount,
+        p_upi_id: upiId
+      });
+      if (error) throw error;
+      amountInput.value = '';
+      upiInput.value = '';
+      feedback.textContent = 'Withdrawal requested. The owner will review it.';
+      await loadSalesDashboard();
+      showSection(sections.content);
+      const refreshedFeedback = document.getElementById('sales-feedback');
+      if (refreshedFeedback) refreshedFeedback.textContent = 'Withdrawal requested. The owner will review it.';
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : 'Could not request withdrawal.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.getElementById('sales-signout')?.addEventListener('click', async () => {
+    try {
+      await signOutUser();
+      window.location.href = '/';
+    } catch (error) {
+      const feedback = document.getElementById('sales-feedback');
+      if (feedback) feedback.textContent = error instanceof Error ? error.message : 'Could not sign out.';
+    }
+  });
+
+  document.getElementById('sales-retry')?.addEventListener('click', loadSalesDashboard);
+  void loadSalesDashboard();
+</script>
