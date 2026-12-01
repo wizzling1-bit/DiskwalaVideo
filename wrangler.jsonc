@@ -4,6 +4,12 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-09",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "terawala.in/*",
+      "zone_name": "terawala.in"
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
