@@ -63,3 +63,11 @@ npm run build
 ```bash
 npm run deploy
 ```
+
+### Facebook and Instagram video tool
+
+The social video downloader requires an xAPIverse master API key. Keep it server-side:
+
+- For local development, add `XAPIVERSE_API_KEY` to the ignored `.env` file, then restart `npm run dev`.
+- In Cloudflare, add `XAPIVERSE_API_KEY` as an encrypted Worker secret (for example, `npx wrangler secret put XAPIVERSE_API_KEY`).
+- Never use a `PUBLIC_` prefix for this key or place it in browser code. The public downloader is limited to 3 requests per IP per minute; each valid provider call may consume the site's credits or wallet balance.

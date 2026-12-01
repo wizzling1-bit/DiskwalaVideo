@@ -4,6 +4,7 @@ import { onRequestPost as turnstilePost, onRequestOptions as turnstileOptions } 
 import { onRequestPost as createOrderPost, onRequestOptions as createOrderOptions } from '../functions/api/payment/create-order';
 import { onRequestPost as verifyPaymentPost, onRequestOptions as verifyPaymentOptions } from '../functions/api/payment/verify';
 import { onRequestPost as webhookPost } from '../functions/api/payment/webhook';
+import { onRequestPost as socialVideoPost, onRequestOptions as socialVideoOptions } from '../functions/api/social-video';
 import { onRequest as middlewareOnRequest } from '../functions/_middleware';
 
 export interface Env {
@@ -22,6 +23,7 @@ export interface Env {
   PUBLIC_SUPABASE_URL?: string;
   PUBLIC_SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  XAPIVERSE_API_KEY?: string;
 }
 
 export default {
@@ -39,6 +41,7 @@ export default {
           if (pathname.startsWith('/api/payment/verify')) return verifyPaymentOptions();
           if (pathname.startsWith('/api/health')) return healthOptions();
           if (pathname.startsWith('/api/verify-turnstile')) return turnstileOptions();
+          if (pathname.startsWith('/api/social-video')) return socialVideoOptions();
           return resolveOptions();
         }
 
@@ -109,6 +112,17 @@ export default {
           return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
             status: 405,
             headers: { 'Content-Type': 'application/json', 'Allow': 'POST' }
+          });
+        }
+
+        // Route: POST /api/social-video
+        if (pathname === '/api/social-video' || pathname === '/api/social-video/') {
+          if (request.method === 'POST') {
+            return socialVideoPost({ request, env });
+          }
+          return new Response(JSON.stringify({ success: false, error: 'Method Not Allowed' }), {
+            status: 405,
+            headers: { 'Content-Type': 'application/json', 'Allow': 'POST, OPTIONS' }
           });
         }
 

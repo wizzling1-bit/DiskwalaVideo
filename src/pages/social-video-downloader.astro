@@ -1,0 +1,487 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+const breadcrumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'My Profile', href: '/dashboard/' },
+  { label: 'Social Video Downloader', href: '/social-video-downloader/' }
+];
+---
+
+<BaseLayout
+  title="Facebook & Instagram Video Downloader — TeraWala"
+  description="Preview and download public Facebook and Instagram videos."
+  noindex={true}
+>
+  <div class="social-page">
+    <div class="container">
+      <Breadcrumbs items={breadcrumbs} />
+
+      <section class="social-card" aria-labelledby="social-title">
+        <div class="social-heading">
+          <span class="social-eyebrow">PUBLIC TOOL</span>
+          <h1 id="social-title">Facebook & Instagram Videos</h1>
+          <p>Paste a public video, reel, or post link to retrieve its available video.</p>
+        </div>
+
+        <form id="social-video-form" class="social-form">
+          <div class="platform-picker" role="group" aria-label="Choose social platform">
+            <button type="button" class="platform-option" data-platform="facebook" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4z"></path></svg>
+              Facebook
+            </button>
+            <button type="button" class="platform-option" data-platform="instagram" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="18" cy="6" r="1" fill="currentColor"></circle></svg>
+              Instagram
+            </button>
+          </div>
+
+          <label class="social-url-label" for="social-video-url" id="social-url-label">Video or reel URL</label>
+          <div class="social-input-row">
+            <input
+              id="social-video-url"
+              name="url"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              placeholder="https://www.instagram.com/reel/..."
+              required
+              maxlength="2048"
+            />
+            <button type="submit" class="social-submit" id="social-submit">
+              <span id="social-submit-label">Get video</span>
+            </button>
+          </div>
+          <p class="social-cost-note">Requests are limited and use the site's available provider credits.</p>
+        </form>
+
+        <div id="social-message" class="social-feedback" role="status" aria-live="polite" style="display: none;"></div>
+        <div id="social-results" class="social-results" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .social-page {
+    min-height: 75vh;
+    padding: 30px 16px 80px;
+  }
+
+  .social-card {
+    width: min(100%, 780px);
+    margin: 28px auto;
+    padding: clamp(22px, 5vw, 40px);
+    background: linear-gradient(160deg, rgba(14, 23, 26, 0.97), rgba(8, 13, 14, 0.98));
+    border: 1px solid rgba(52, 211, 153, 0.24);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .social-heading {
+    margin-bottom: 26px;
+  }
+
+  .social-eyebrow {
+    color: #34d399;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+  }
+
+  .social-heading h1 {
+    margin: 9px 0;
+    color: var(--color-text);
+    font-size: clamp(1.55rem, 4vw, 2.25rem);
+    font-weight: 850;
+  }
+
+  .social-heading p,
+  .social-cost-note {
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .platform-picker {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .platform-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 16px;
+    color: var(--color-text-secondary);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .platform-option[aria-pressed="true"] {
+    color: #fff;
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+
+  .social-url-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .social-input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .social-input-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 12px 14px;
+    color: var(--color-text);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-md);
+    font: inherit;
+  }
+
+  .social-submit {
+    min-width: 132px;
+    min-height: 48px;
+    padding: 10px 18px;
+    color: #fff;
+    background: linear-gradient(135deg, #059669, #10b981);
+    border: 0;
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .social-submit:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+
+  .social-cost-note {
+    margin-top: 10px;
+    font-size: var(--text-xs);
+  }
+
+  .social-feedback {
+    margin-top: 18px;
+    padding: 12px 14px;
+    color: var(--color-text-secondary);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    line-height: 1.5;
+  }
+
+  .social-feedback.is-error {
+    color: #fecaca;
+    background: rgba(127, 29, 29, 0.18);
+    border-color: rgba(248, 113, 113, 0.3);
+  }
+
+  .social-results {
+    display: grid;
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .social-video-result {
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+  }
+
+  .social-video-result video {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    background: #000;
+    border-radius: var(--radius-md);
+  }
+
+  .social-video-result h2 {
+    margin: 12px 0;
+    color: var(--color-text);
+    font-size: var(--text-base);
+  }
+
+  .social-download-link {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    color: #fff;
+    background: #059669;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: 750;
+    text-decoration: none;
+  }
+
+  .social-raw-response {
+    max-height: 260px;
+    overflow: auto;
+    padding: 12px;
+    color: var(--color-text-secondary);
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: var(--radius-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .social-page {
+      padding-right: 12px;
+      padding-left: 12px;
+    }
+
+    .platform-picker,
+    .platform-option {
+      width: 100%;
+    }
+
+    .social-input-row {
+      flex-direction: column;
+    }
+
+    .social-submit {
+      width: 100%;
+    }
+  }
+
+  :global(:root[data-theme="light"]) .social-card {
+    background: #fff;
+    border-color: #d1fae5;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  }
+
+  :global(:root[data-theme="light"]) .social-heading h1,
+  :global(:root[data-theme="light"]) .social-url-label,
+  :global(:root[data-theme="light"]) .social-video-result h2 {
+    color: #0f172a;
+  }
+
+  :global(:root[data-theme="light"]) .platform-option,
+  :global(:root[data-theme="light"]) .social-input-row input {
+    color: #334155;
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  :global(:root[data-theme="light"]) .platform-option[aria-pressed="true"] {
+    color: #047857;
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+  }
+</style>
+
+<script>
+  type Platform = 'facebook' | 'instagram';
+  type VideoItem = Record<string, unknown>;
+
+  const form = document.getElementById('social-video-form') as HTMLFormElement | null;
+  const urlInput = document.getElementById('social-video-url') as HTMLInputElement | null;
+  const urlLabel = document.getElementById('social-url-label');
+  const submitButton = document.getElementById('social-submit') as HTMLButtonElement | null;
+  const submitLabel = document.getElementById('social-submit-label');
+  const message = document.getElementById('social-message');
+  const results = document.getElementById('social-results');
+  const platformButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-platform]'));
+  let platform: Platform = new URLSearchParams(window.location.search).get('platform') === 'facebook'
+    ? 'facebook'
+    : 'instagram';
+
+  function setPlatform(nextPlatform: Platform) {
+    platform = nextPlatform;
+    platformButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.platform === platform));
+    });
+    if (urlLabel) urlLabel.textContent = `${platform === 'facebook' ? 'Facebook' : 'Instagram'} video, reel, or post URL`;
+    if (urlInput) {
+      urlInput.placeholder = platform === 'facebook'
+        ? 'https://www.facebook.com/reel/...'
+        : 'https://www.instagram.com/reel/...';
+    }
+  }
+
+  function showMessage(text: string, isError = false) {
+    if (!message) return;
+    message.textContent = text;
+    message.classList.toggle('is-error', isError);
+    message.style.display = 'block';
+  }
+
+  function getVideoItems(payload: Record<string, unknown>): VideoItem[] {
+    const data = payload.data as Record<string, unknown> | undefined;
+    const candidates = [
+      payload.list,
+      data?.list,
+      payload.videos,
+      data?.videos,
+      payload.items,
+      data?.items,
+      payload.media,
+      data?.media
+    ];
+    const list = candidates.find(Array.isArray) as unknown[] | undefined;
+    if (list) return list.filter((item): item is VideoItem => Boolean(item) && typeof item === 'object');
+
+    const direct = (payload.download_url || payload.video_url || payload.url || data?.download_url || data?.video_url) as unknown;
+    return typeof direct === 'string' ? [{ download_url: direct }] : [];
+  }
+
+  function getHttpsUrl(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getItemVideoUrl(item: VideoItem): string | null {
+    const video = item.video as Record<string, unknown> | undefined;
+    const directUrl = getHttpsUrl(
+      item.download_url ||
+      item.video_url ||
+      item.url ||
+      item.videoUrl ||
+      item.downloadUrl ||
+      item.file_url ||
+      video?.download_url ||
+      video?.url
+    );
+    if (directUrl) return directUrl;
+
+    const qualities = item.qualities;
+    if (!Array.isArray(qualities)) return null;
+    for (const quality of qualities) {
+      if (!quality || typeof quality !== 'object') continue;
+      const qualityRecord = quality as Record<string, unknown>;
+      const qualityUrl = getHttpsUrl(
+        qualityRecord.download_url ||
+        qualityRecord.video_url ||
+        qualityRecord.url ||
+        qualityRecord.videoUrl ||
+        qualityRecord.downloadUrl ||
+        qualityRecord.file_url
+      );
+      if (qualityUrl) return qualityUrl;
+    }
+
+    return null;
+  }
+
+  function renderVideoResults(payload: Record<string, unknown>) {
+    if (!results) return;
+    results.replaceChildren();
+    const videos = getVideoItems(payload)
+      .map((item) => ({ item, url: getItemVideoUrl(item) }))
+      .filter((entry): entry is { item: VideoItem; url: string } => Boolean(entry.url));
+
+    if (videos.length === 0) {
+      showMessage('The API responded, but did not include a recognized downloadable video link. The response is shown below.');
+      const raw = document.createElement('pre');
+      raw.className = 'social-raw-response';
+      raw.textContent = JSON.stringify(payload, null, 2);
+      results.append(raw);
+      return;
+    }
+
+    showMessage(`Found ${videos.length} video${videos.length === 1 ? '' : 's'}.`);
+    videos.forEach(({ item, url }, index) => {
+      const card = document.createElement('article');
+      card.className = 'social-video-result';
+
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.src = url;
+
+      const title = document.createElement('h2');
+      const itemName = item.name || item.title || item.file_name;
+      title.textContent = typeof itemName === 'string' ? itemName : `Video ${index + 1}`;
+
+      const link = document.createElement('a');
+      link.className = 'social-download-link';
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open / download video';
+
+      card.append(video, title, link);
+      results.append(card);
+    });
+  }
+
+  platformButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.dataset.platform === 'facebook' || button.dataset.platform === 'instagram') {
+        setPlatform(button.dataset.platform);
+      }
+    });
+  });
+  setPlatform(platform);
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!urlInput || !submitButton) return;
+
+    const url = urlInput.value.trim();
+    if (!url) return;
+
+    if (message) message.style.display = 'none';
+    results?.replaceChildren();
+    submitButton.disabled = true;
+    if (submitLabel) submitLabel.textContent = 'Getting video…';
+
+    try {
+      const response = await fetch('/api/social-video', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ platform, url })
+      });
+      const body = await response.json() as {
+        success?: boolean;
+        error?: string;
+        result?: Record<string, unknown>;
+      };
+
+      if (!response.ok || !body.success || !body.result) {
+        showMessage(body.error || 'Could not retrieve this video. Check the URL and try again.', true);
+        return;
+      }
+
+      renderVideoResults(body.result);
+    } catch (error) {
+      console.error('Social video request failed:', error);
+      showMessage('Could not reach the social video service. Please try again.', true);
+    } finally {
+      submitButton.disabled = false;
+      if (submitLabel) submitLabel.textContent = 'Get video';
+    }
+  });
+</script>

@@ -12,7 +12,13 @@
     "PUBLIC_SITE_URL": "https://terawala.in",
     "TERABOXDL_API_URL": "https://api.teraboxdl.site",
     "PUBLIC_RAZORPAY_KEY_ID": "rzp_live_TzwwtKPEYYEiHK",
-    "RAZORPAY_KEY_ID": "rzp_live_TzwwtKPEYYEiHK",
+    "RAZORPAY_KEY_ID": "rzp_test_THTIjVgNvNe1f2",
     "PUBLIC_SUPABASE_URL": "https://fyjeyhrkuuuxxwhjnhov.supabase.co"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true
+    }
   }
 }

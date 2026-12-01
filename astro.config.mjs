@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { onRequestOptions as socialVideoOptions, onRequestPost as socialVideoPost } from './functions/api/social-video.ts';
 
 // Load local .env into process.env for Vite dev middleware
 if (fs.existsSync('.env')) {
@@ -47,6 +48,75 @@ export default defineConfig({
           const resolverMiddleware = async (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ next) => {
             const pathname = req.url ? req.url.split('?')[0] : '';
             const normalizedPath = pathname.replace(/\/+$/, '');
+
+            if (normalizedPath === '/api/social-video') {
+              if (req.method === 'OPTIONS') {
+                const response = await socialVideoOptions();
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                res.end();
+                return;
+              }
+
+              if (req.method !== 'POST') {
+                res.statusCode = 405;
+                res.setHeader('Allow', 'POST, OPTIONS');
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ success: false, error: 'Method Not Allowed' }));
+                return;
+              }
+
+              let bodyStr = '';
+              let bodyTooLarge = false;
+              req.on('data', (/** @type {any} */ chunk) => {
+                if (bodyStr.length + chunk.length > 4096) {
+                  bodyTooLarge = true;
+                } else if (!bodyTooLarge) {
+                  bodyStr += chunk;
+                }
+              });
+              req.on('end', async () => {
+                if (res.writableEnded) return;
+                if (bodyTooLarge) {
+                  res.statusCode = 413;
+                  res.setHeader('Content-Type', 'application/json');
+                  res.end(JSON.stringify({ success: false, error: 'Request is too large.' }));
+                  return;
+                }
+                try {
+                  const headers = new Headers();
+                  if (typeof req.headers.authorization === 'string') {
+                    headers.set('Authorization', req.headers.authorization);
+                  }
+                  if (typeof req.headers['cf-connecting-ip'] === 'string') {
+                    headers.set('cf-connecting-ip', req.headers['cf-connecting-ip']);
+                  }
+                  headers.set('Content-Type', 'application/json');
+                  const request = new Request(`http://${req.headers.host || 'localhost'}${req.url}`, {
+                    method: 'POST',
+                    headers,
+                    body: bodyStr
+                  });
+                  const response = await socialVideoPost({
+                    request,
+                    env: {
+                      XAPIVERSE_API_KEY: process.env.XAPIVERSE_API_KEY
+                    }
+                  });
+                  res.statusCode = response.status;
+                  response.headers.forEach((value, key) => res.setHeader(key, value));
+                  res.end(await response.text());
+                } catch (error) {
+                  console.error('Local social video proxy failed:', error);
+                  if (!res.writableEnded) {
+                    res.statusCode = 500;
+                    res.setHeader('Content-Type', 'application/json');
+                    res.end(JSON.stringify({ success: false, error: 'The local social video service failed.' }));
+                  }
+                }
+              });
+              return;
+            }
 
             if (normalizedPath === '/api/health') {
               if (req.method === 'OPTIONS') {

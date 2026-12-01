@@ -50,11 +50,12 @@ export async function onRequest(context: {
 
     // Route specific limits (per 60-second window)
     const isVideoResolver = url.pathname.includes('/terabox') || url.pathname.includes('/resolve') || url.pathname.includes('/diskwala');
-    const limit = isVideoResolver ? 20 : 40;
+    const isSocialVideo = url.pathname === '/api/social-video' || url.pathname === '/api/social-video/';
+    const limit = isVideoResolver ? 20 : isSocialVideo ? 3 : 40;
     const windowMs = 60 * 1000;
     const now = Date.now();
 
-    const rateKey = `${clientIp}:${isVideoResolver ? 'resolve' : 'general'}`;
+    const rateKey = `${clientIp}:${isVideoResolver ? 'resolve' : isSocialVideo ? 'social-video' : 'general'}`;
     const current = ipRateLimitStore.get(rateKey);
 
     if (ipRateLimitStore.size > MAX_STORE_SIZE) {
