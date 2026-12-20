@@ -1,3 +1,5 @@
+import { PAYMENTS_ENABLED, paymentUnavailableResponse } from './_availability';
+
 interface Env {
   RAZORPAY_KEY_ID?: string;
   PUBLIC_RAZORPAY_KEY_ID?: string;
@@ -92,6 +94,8 @@ export async function onRequestOptions(): Promise<Response> {
 }
 
 export async function onRequestPost(context: RequestContext): Promise<Response> {
+  if (!PAYMENTS_ENABLED) return paymentUnavailableResponse();
+
   try {
     const supabaseUrl = (context.env?.PUBLIC_SUPABASE_URL || 'https://fyjeyhrkuuuxxwhjnhov.supabase.co').replace(/\/+$/, '');
     const anonKey = context.env?.PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5amV5aHJrdXV1eHh3aGpuaG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTcxNTAsImV4cCI6MjEwNzc5MzE1MH0.eZIc7JQ9X3niGjNTjGmiztedCqwKpeEWrDFgE9c2VOw';
@@ -140,7 +144,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       }), { status: 400, headers: corsHeaders });
     }
 
-    // 3. Cryptographic Signature Verification: HMAC-SHA256(order_id + "|" + payment_id, secret)
+    // Verify Razorpay's signature before trusting any payment identifiers supplied by the browser.
     const expectedSignature = await generateHmacSha256(keySecret, `${orderId}|${paymentId}`);
     if (!secureTimingCompare(expectedSignature, signature)) {
       console.warn(`Payment signature mismatch for user ${user.id}, order ${orderId}, payment ${paymentId}`);
@@ -151,7 +155,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       }), { status: 400, headers: corsHeaders });
     }
 
-    // 4. Double-check directly with Razorpay REST API
+    // Confirm payment status and amount against Razorpay's server-side payment record as well.
     const basicAuth = btoa(`${keyId}:${keySecret}`);
     const rzpPayRes = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
       headers: {
@@ -215,7 +219,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       }), { status: 400, headers: corsHeaders });
     }
 
-    // 5. Activate VIP subscription in Supabase via RPC
+    // Only after verification/capture, activate the subscription through the database RPC.
     const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/activate_subscription`, {
       method: 'POST',
       headers: {

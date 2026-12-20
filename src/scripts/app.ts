@@ -1,5 +1,6 @@
 import { validateSourceUrl, type SupportedProvider } from '../utils/host-allowlist';
 import { APP_CONFIG } from '../utils/config';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 import { TRANSLATIONS, LOCALES, DEFAULT_LOCALE, type Locale } from '../utils/i18n';
 import { checkDailyQuota, recordLinkUsage } from '../utils/supabase';
 import { escapeHtml } from '../utils/security';
@@ -659,10 +660,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Daily 5 Link Quota Enforcement
     const quota = await checkDailyQuota();
     if (!quota.allowed) {
-      showError(`Daily free quota reached (${quota.used}/${quota.limit} links used today). Redirecting to Buy Premium for unlimited downloads...`);
-      setTimeout(() => {
-        window.location.href = '/pricing/?reason=quota';
-      }, 800);
+      if (FEATURE_FLAGS.payments) {
+        showError(`Daily free quota reached (${quota.used}/${quota.limit} links used today). Redirecting to Buy Premium for unlimited downloads...`);
+        setTimeout(() => {
+          window.location.href = '/pricing/?reason=quota';
+        }, 800);
+      } else {
+        showError(`Daily free quota reached (${quota.used}/${quota.limit} links used today). Please try again after the daily reset.`);
+      }
       return;
     }
 

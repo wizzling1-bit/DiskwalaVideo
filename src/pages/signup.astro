@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 
 const breadcrumbs = [
   { label: "Home", href: "/" },
@@ -10,8 +11,8 @@ const breadcrumbs = [
 
 <BaseLayout 
   title="Create Free TeraWala Account — Video Downloader"
-  description="Register a free TeraWala account to get 5 free daily links, track your resolution history, and access Premium features."
-  includeTurnstile={true}
+  description="Register a free TeraWala account to get 5 free daily links and track your resolution history."
+  includeTurnstile={FEATURE_FLAGS.authForms}
 >
   <div class="auth-page-container">
     <div class="container container-sm">
@@ -21,13 +22,20 @@ const breadcrumbs = [
         <div class="auth-page-icon">
           <img src="/logo.svg" alt="TeraWala Logo" width="48" height="48" class="auth-brand-logo-img" />
         </div>
-        <h1 class="auth-page-title">Create Free Account</h1>
-        <p class="auth-page-desc">Join TeraWala to get your 5 daily links, save your history, and unlock Premium streaming</p>
+        <h1 class="auth-page-title">
+          {FEATURE_FLAGS.authForms ? 'Create Free Account' : 'Account creation temporarily unavailable'}
+        </h1>
+        <p class="auth-page-desc" role={!FEATURE_FLAGS.authForms ? 'status' : undefined}>
+          {FEATURE_FLAGS.authForms
+            ? 'Join TeraWala to get your 5 daily links and save your history'
+            : 'Please try again later.'}
+        </p>
 
-        <div id="page-signup-error" class="auth-alert error" style="display: none;"></div>
-        <div id="page-signup-success" class="auth-alert success" style="display: none;"></div>
+        {FEATURE_FLAGS.authForms && <div id="page-signup-error" class="auth-alert error" style="display: none;"></div>}
+        {FEATURE_FLAGS.authForms && <div id="page-signup-success" class="auth-alert success" style="display: none;"></div>}
 
-        <form id="page-signup-form" class="auth-page-form">
+        {FEATURE_FLAGS.authForms && (
+          <form id="page-signup-form" class="auth-page-form">
           <div class="form-group">
             <label for="signup-name">Full Name</label>
             <input type="text" id="signup-name" placeholder="John Doe" autocomplete="name" />
@@ -50,12 +58,15 @@ const breadcrumbs = [
             <span class="auth-spinner" id="signup-spinner" style="display: none;"></span>
             <span id="signup-btn-text">Create Free Account</span>
           </button>
-        </form>
+          </form>
+        )}
 
-        <div class="auth-page-switch">
+        {FEATURE_FLAGS.authForms && (
+          <div class="auth-page-switch">
           <span>Already have an account?</span>
           <a href="/login/">Sign in here</a>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   </div>
@@ -260,24 +271,38 @@ const breadcrumbs = [
 
   // Cloudflare Turnstile explicit rendering
   let signupTurnstileWidgetId: any = null;
+  function showSignupTurnstileError(message: string) {
+    const container = document.getElementById('signup-turnstile-container');
+    if (!container) return;
+    container.textContent = message;
+    container.setAttribute('role', 'alert');
+  }
+
   function initSignupTurnstile() {
     const container = document.getElementById('signup-turnstile-container');
     if (!container || signupTurnstileWidgetId !== null) return;
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showSignupTurnstileError('Security verification is not configured. Please contact support.');
+      return;
+    }
     const turnstileObj = (window as any).turnstile;
     if (turnstileObj && typeof turnstileObj.render === 'function') {
       try {
         signupTurnstileWidgetId = turnstileObj.render(container, {
-          sitekey: APP_CONFIG.turnstile?.siteKey || '1x00000000000000000000AA',
+          sitekey: APP_CONFIG.turnstile.siteKey,
           theme: 'dark'
         });
       } catch (err) {
         console.warn('Turnstile render warning:', err);
+        showSignupTurnstileError('Security verification could not load. Please refresh the page or contact support.');
       }
     }
   }
 
   if (typeof window !== 'undefined') {
-    if ((window as any).turnstile) {
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showSignupTurnstileError('Security verification is not configured. Please contact support.');
+    } else if ((window as any).turnstile) {
       initSignupTurnstile();
     } else {
       const turnstilePoll = setInterval(() => {
@@ -286,7 +311,12 @@ const breadcrumbs = [
           initSignupTurnstile();
         }
       }, 250);
-      setTimeout(() => clearInterval(turnstilePoll), 6000);
+      setTimeout(() => {
+        clearInterval(turnstilePoll);
+        if (signupTurnstileWidgetId === null) {
+          showSignupTurnstileError('Security verification could not load. Please refresh the page or contact support.');
+        }
+      }, 6000);
     }
   }
 
@@ -296,6 +326,7 @@ const breadcrumbs = [
     loginLink.setAttribute('href', `/login/?redirect=${encodeURIComponent(targetUrl)}`);
   }
 
+  // Signed-in visitors should not create a second account from the signup page.
   getCurrentUser().then(user => {
     if (user) window.location.href = targetUrl;
   });
@@ -310,6 +341,7 @@ const breadcrumbs = [
   const errBox = document.getElementById('page-signup-error');
   const succBox = document.getElementById('page-signup-success');
 
+  // Verify the anti-bot challenge before creating the account with Supabase Auth.
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!emailInput || !pwInput) return;
@@ -319,26 +351,32 @@ const breadcrumbs = [
 
     // Verify Cloudflare Turnstile token
     const turnstileObj = (window as any).turnstile;
-    if (turnstileObj && signupTurnstileWidgetId !== null) {
-      const token = turnstileObj.getResponse(signupTurnstileWidgetId);
-      if (!token) {
-        if (errBox) {
-          errBox.textContent = 'Please complete the Cloudflare security verification to create an account.';
-          errBox.style.display = 'block';
-        }
-        return;
+    if (!turnstileObj || signupTurnstileWidgetId === null) {
+      if (errBox) {
+        errBox.textContent = 'Security verification is unavailable. Please refresh the page or contact support.';
+        errBox.style.display = 'block';
       }
+      return;
+    }
 
-      // Verify token on server-side
-      const isTokenValid = await verifyTurnstileToken(token);
-      if (!isTokenValid) {
-        if (errBox) {
-          errBox.textContent = 'Cloudflare security challenge verification failed. Please try again.';
-          errBox.style.display = 'block';
-        }
-        try { turnstileObj.reset(signupTurnstileWidgetId); } catch {}
-        return;
+    const token = turnstileObj.getResponse(signupTurnstileWidgetId);
+    if (!token) {
+      if (errBox) {
+        errBox.textContent = 'Please complete the Cloudflare security verification to create an account.';
+        errBox.style.display = 'block';
       }
+      return;
+    }
+
+    // Verify token on server-side
+    const isTokenValid = await verifyTurnstileToken(token);
+    if (!isTokenValid) {
+      if (errBox) {
+        errBox.textContent = 'Cloudflare security challenge verification failed. Please try again.';
+        errBox.style.display = 'block';
+      }
+      try { turnstileObj.reset(signupTurnstileWidgetId); } catch {}
+      return;
     }
 
     if (submitBtn) submitBtn.disabled = true;

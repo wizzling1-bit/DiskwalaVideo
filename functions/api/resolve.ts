@@ -4,6 +4,7 @@ interface Env {
   DISKWALA_API_KEY?: string;
   DISKWALA_API_SECRET?: string;
   TERABOXDL_API_URL?: string;
+  XAPIVERSE_API_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
 }
 
@@ -33,6 +34,14 @@ const ALLOWED_HOSTS = [
   'flezen.com', 'www.flezen.com'
 ];
 
+const TERABOX_HOSTS = ALLOWED_HOSTS.filter(host =>
+  !host.includes('diskwala') && !host.includes('flezen')
+);
+
+function matchesHost(host: string, allowedHost: string): boolean {
+  return host === allowedHost || host.endsWith(`.${allowedHost}`);
+}
+
 async function generateHmacSignature(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -48,7 +57,10 @@ async function generateHmacSignature(secret: string, message: string): Promise<s
     .join('');
 }
 
-function formatDuration(sec: any): string {
+function formatDuration(sec: unknown): string {
+  if (typeof sec === 'string' && /^\d+:[0-5]\d(?::[0-5]\d)?$/.test(sec.trim())) {
+    return sec.trim();
+  }
   const s = Number(sec);
   if (!s || isNaN(s) || s <= 0) return '';
   const hrs = Math.floor(s / 3600);
@@ -106,22 +118,9 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
     const host = parsed.hostname.toLowerCase();
     const isDiskwala = host.includes('diskwala') || host.includes('diskwalaa');
     const isFlezen = host.includes('flezen');
-    const isTerabox = (
-      host.includes('terabox') ||
-      host.includes('1024tera') ||
-      host.includes('dubox') ||
-      host.includes('mirrobox') ||
-      host.includes('nephobox') ||
-      host.includes('4funbox') ||
-      host.includes('momerybox') ||
-      host.includes('freeterabox') ||
-      host.includes('terasharelink') ||
-      host.includes('terafileshare') ||
-      host.includes('teradrive') ||
-      host.includes('tibabox')
-    );
+    const isTerabox = TERABOX_HOSTS.some(allowedHost => matchesHost(host, allowedHost));
 
-    const isAllowed = isDiskwala || isFlezen || isTerabox || ALLOWED_HOSTS.some(allowed => host === allowed || host.endsWith('.' + allowed));
+    const isAllowed = isDiskwala || isFlezen || isTerabox || ALLOWED_HOSTS.some(allowed => matchesHost(host, allowed));
     if (!isAllowed) {
       return new Response(JSON.stringify({
         status: 'error',
@@ -160,15 +159,21 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
       }
     }
 
-    // Secure API key & secret retrieval from server environment
-    const apiKey = context.env?.TERABOXDL_API_KEY || context.env?.DISKWALA_API_KEY || 'tbx_j5FEgvZ9LgIe0dL8gdNStpHhk-shEik2L0fM4-LtR2Q';
-    const apiSecret = context.env?.TERABOXDL_API_SECRET || context.env?.DISKWALA_API_SECRET || '77QTRbqibeEh0ECMWbnQa9G9YGaEydLPq0kf5O4uxtqZTIHS39mP_6W1pPvuZ5v-';
+    const apiKey = context.env?.TERABOXDL_API_KEY || context.env?.DISKWALA_API_KEY;
+    const apiSecret = context.env?.TERABOXDL_API_SECRET || context.env?.DISKWALA_API_SECRET;
     const apiBaseUrl = (context.env?.TERABOXDL_API_URL || 'https://api.teraboxdl.site').replace(/\/+$/, '');
 
     let upstreamData: any = null;
     let upstreamStatus = 200;
 
     if (isDiskwala) {
+      if (!apiKey) {
+        return new Response(JSON.stringify({
+          status: 'error',
+          error: 'Video resolution service is not configured.'
+        }), { status: 503, headers: corsHeaders });
+      }
+
       // Diskwala Extraction Endpoint
       const endpoint = `${apiBaseUrl}/v1/diskwala/extract`;
       const upstreamResponse = await fetch(endpoint, {
@@ -244,24 +249,62 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
       });
 
     } else {
-      // TeraBox (and Flezen / Other Supported) Extraction via Signed /v1/api
-      const endpoint = `${apiBaseUrl}/v1/api`;
-      const bodyObj = { url: targetUrl, dir_path: "", page: 1 };
-      const bodyStr = JSON.stringify(bodyObj);
-      const timestamp = Math.floor(Date.now() / 1000).toString();
-      const stringToSign = `POST/v1/api${timestamp}${bodyStr}`;
-      const signature = await generateHmacSignature(apiSecret, stringToSign);
+      let upstreamResponse: Response;
 
-      const upstreamResponse = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': apiKey,
-          'X-Timestamp': timestamp,
-          'X-Signature': signature
-        },
-        body: bodyStr
-      });
+      if (isTerabox) {
+        const xapiVerseKey = context.env?.XAPIVERSE_API_KEY;
+        if (!xapiVerseKey) {
+          return new Response(JSON.stringify({
+            status: 'error',
+            error: 'TeraBox resolution service is not configured.'
+          }), { status: 503, headers: corsHeaders });
+        }
+
+        const endpoint = new URL('https://xapiverse.com/api/terabox');
+        endpoint.searchParams.set('url', targetUrl);
+        upstreamResponse = await fetch(endpoint, {
+          method: 'GET',
+          headers: { 'xAPIverse-Key': xapiVerseKey },
+          signal: AbortSignal.timeout(20000)
+        });
+        if (upstreamResponse.status === 405) {
+          upstreamResponse = await fetch('https://xapiverse.com/api/terabox', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'xAPIverse-Key': xapiVerseKey
+            },
+            body: JSON.stringify({ url: targetUrl }),
+            signal: AbortSignal.timeout(20000)
+          });
+        }
+      } else {
+        if (!apiKey || !apiSecret) {
+          return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Video resolution service is not configured.'
+          }), { status: 503, headers: corsHeaders });
+        }
+
+        // Keep the existing Flezen resolver on its signed legacy endpoint.
+        const endpoint = `${apiBaseUrl}/v1/api`;
+        const bodyObj = { url: targetUrl, dir_path: "", page: 1 };
+        const bodyStr = JSON.stringify(bodyObj);
+        const timestamp = Math.floor(Date.now() / 1000).toString();
+        const stringToSign = `POST/v1/api${timestamp}${bodyStr}`;
+        const signature = await generateHmacSignature(apiSecret, stringToSign);
+
+        upstreamResponse = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': apiKey,
+            'X-Timestamp': timestamp,
+            'X-Signature': signature
+          },
+          body: bodyStr
+        });
+      }
 
       upstreamStatus = upstreamResponse.status;
       try {
@@ -270,7 +313,7 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
         upstreamData = null;
       }
 
-      if (!upstreamResponse.ok || !upstreamData || upstreamData.error || (typeof upstreamData.errno === 'number' && upstreamData.errno !== 0)) {
+      if (!upstreamResponse.ok || !upstreamData || upstreamData.error || upstreamData.status === 'error' || (typeof upstreamData.errno === 'number' && upstreamData.errno !== 0)) {
         const errorMsg = upstreamData?.error || 'TeraBox Resolution Failed';
         const errorDetails = upstreamData?.details || upstreamData?.errmsg || upstreamData?.message || upstreamData?.error || (
           upstreamData?.errno === -6 ? 'Authentication error or link expired on TeraBox.' :
@@ -297,10 +340,13 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
 
       const mappedList = rawList.map((item: any) => {
         const fileName = item.server_filename || item.name || item.path?.split('/').pop() || upstreamData.title?.split('/').pop() || 'TeraBox Video.mp4';
-        const sizeFormatted = item.formatted_size || (item.size ? `${(item.size / (1024 * 1024)).toFixed(1)} MB` : '');
+        const sizeFormatted = item.size_formatted || item.formatted_size || (item.size ? `${(item.size / (1024 * 1024)).toFixed(1)} MB` : '');
         const thumb = item.thumbs?.url3 || item.thumbs?.url2 || item.thumbs?.url1 || item.thumbnail || item.thumbs?.icon || null;
         const dur = formatDuration(item.duration);
-        const qualityLabel = item.quality ? `${item.quality}p HD` : 'HD Quality';
+        const quality = item.quality ? String(item.quality) : '';
+        const qualityLabel = quality ? (quality.toLowerCase().endsWith('p') ? quality : `${quality}p`) : '';
+        const streamUrl = item.stream_url || item.direct_link || item.download_url || '';
+        const downloadUrl = item.normal_dlink || item.direct_link || item.download_url || item.dlink || item.stream_url || '';
 
         return {
           name: fileName,
@@ -309,15 +355,15 @@ export async function handleVideoResolution(context: RequestContext): Promise<Re
           size: item.size,
           size_formatted: sizeFormatted,
           formattedSize: sizeFormatted,
-          stream_url: item.stream_url || item.direct_link || '',
-          streamUrl: item.stream_url || item.direct_link || '',
-          normal_dlink: item.direct_link || item.download_url || item.dlink || item.stream_url || '',
-          downloadUrl: item.direct_link || item.download_url || item.dlink || item.stream_url || '',
+          stream_url: streamUrl,
+          streamUrl,
+          normal_dlink: downloadUrl,
+          downloadUrl,
           thumbnail: thumb,
           duration: dur,
           quality: qualityLabel,
           channel_name: 'TeraBox Cloud',
-          fast_stream_url: item.stream_url || null,
+          fast_stream_url: item.fast_stream_url || item.stream_url || null,
           type: 'video/mp4'
         };
       });

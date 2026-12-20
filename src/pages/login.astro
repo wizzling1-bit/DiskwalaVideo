@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 
 const breadcrumbs = [
   { label: "Home", href: "/" },
@@ -10,8 +11,8 @@ const breadcrumbs = [
 
 <BaseLayout 
   title="Sign In to TeraWala — Video Downloader & Online Player"
-  description="Sign in to your TeraWala account to track link usage, view resolution history, and manage your Premium membership."
-  includeTurnstile={true}
+  description="Sign in to your TeraWala account to track link usage and view resolution history."
+  includeTurnstile={FEATURE_FLAGS.authForms}
 >
   <div class="auth-page-container">
     <div class="container container-sm">
@@ -21,14 +22,18 @@ const breadcrumbs = [
         <div class="auth-page-icon">
           <img src="/logo.svg" alt="TeraWala Logo" width="48" height="48" class="auth-brand-logo-img" />
         </div>
-        <h1 class="auth-page-title" id="auth-title">Sign In to TeraWala</h1>
-        <p class="auth-page-desc" id="auth-desc">Enter your credentials to access your daily quota and Premium features</p>
+        <h1 class="auth-page-title" id="auth-title">{FEATURE_FLAGS.authForms ? 'Sign In to TeraWala' : 'Sign-in temporarily unavailable'}</h1>
+        <p class="auth-page-desc" id="auth-desc" role={!FEATURE_FLAGS.authForms ? 'status' : undefined}>
+          {FEATURE_FLAGS.authForms
+            ? 'Enter your credentials to access your daily quota and resolution history'
+            : 'Please try again later.'}
+        </p>
 
         <div id="page-auth-error" class="auth-alert error" style="display: none;"></div>
         <div id="page-auth-success" class="auth-alert success" style="display: none;"></div>
 
-        <!-- Main Sign In Form -->
-        <form id="page-login-form" class="auth-page-form">
+        {FEATURE_FLAGS.authForms && (
+          <form id="page-login-form" class="auth-page-form">
           <div class="form-group">
             <label for="page-email">Email Address</label>
             <input type="email" id="page-email" required placeholder="you@example.com" autocomplete="email" />
@@ -49,10 +54,11 @@ const breadcrumbs = [
             <span class="auth-spinner" id="page-spinner" style="display: none;"></span>
             <span id="page-btn-text">Sign In</span>
           </button>
-        </form>
+          </form>
+        )}
 
-        <!-- Forgot Password Form -->
-        <form id="page-forgot-form" class="auth-page-form" style="display: none;">
+        {FEATURE_FLAGS.authForms && (
+          <form id="page-forgot-form" class="auth-page-form" style="display: none;">
           <div class="form-group">
             <label for="forgot-email">Account Email Address</label>
             <input type="email" id="forgot-email" required placeholder="you@example.com" autocomplete="email" />
@@ -66,12 +72,15 @@ const breadcrumbs = [
           <button type="button" class="btn-auth-back" id="btn-back-to-login">
             ← Back to Sign In
           </button>
-        </form>
+          </form>
+        )}
 
-        <div class="auth-page-switch" id="auth-switch-box">
+        {FEATURE_FLAGS.authForms && (
+          <div class="auth-page-switch" id="auth-switch-box">
           <span>Don't have an account?</span>
           <a href="/signup/">Create one for free</a>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   </div>
@@ -318,24 +327,38 @@ const breadcrumbs = [
 
   // Cloudflare Turnstile explicit rendering
   let loginTurnstileWidgetId: any = null;
+  function showLoginTurnstileError(message: string) {
+    const container = document.getElementById('login-turnstile-container');
+    if (!container) return;
+    container.textContent = message;
+    container.setAttribute('role', 'alert');
+  }
+
   function initLoginTurnstile() {
     const container = document.getElementById('login-turnstile-container');
     if (!container || loginTurnstileWidgetId !== null) return;
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showLoginTurnstileError('Security verification is not configured. Please contact support.');
+      return;
+    }
     const turnstileObj = (window as any).turnstile;
     if (turnstileObj && typeof turnstileObj.render === 'function') {
       try {
         loginTurnstileWidgetId = turnstileObj.render(container, {
-          sitekey: APP_CONFIG.turnstile?.siteKey || '1x00000000000000000000AA',
+          sitekey: APP_CONFIG.turnstile.siteKey,
           theme: 'dark'
         });
       } catch (err) {
         console.warn('Turnstile render warning:', err);
+        showLoginTurnstileError('Security verification could not load. Please refresh the page or contact support.');
       }
     }
   }
 
   if (typeof window !== 'undefined') {
-    if ((window as any).turnstile) {
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showLoginTurnstileError('Security verification is not configured. Please contact support.');
+    } else if ((window as any).turnstile) {
       initLoginTurnstile();
     } else {
       const turnstilePoll = setInterval(() => {
@@ -344,7 +367,12 @@ const breadcrumbs = [
           initLoginTurnstile();
         }
       }, 250);
-      setTimeout(() => clearInterval(turnstilePoll), 6000);
+      setTimeout(() => {
+        clearInterval(turnstilePoll);
+        if (loginTurnstileWidgetId === null) {
+          showLoginTurnstileError('Security verification could not load. Please refresh the page or contact support.');
+        }
+      }, 6000);
     }
   }
 
@@ -414,10 +442,10 @@ const breadcrumbs = [
     if (authSwitchBox) authSwitchBox.style.display = 'flex';
 
     if (authTitle) authTitle.textContent = 'Sign In to TeraWala';
-    if (authDesc) authDesc.textContent = 'Enter your credentials to access your daily quota and Premium features';
+    if (authDesc) authDesc.textContent = 'Enter your credentials to access your daily quota and resolution history';
   });
 
-  // Handle Login submission
+  // Validate the anti-bot challenge before asking Supabase to authenticate the credentials.
   loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!emailInput || !pwInput) return;
@@ -427,26 +455,32 @@ const breadcrumbs = [
 
     // Verify Cloudflare Turnstile token
     const turnstileObj = (window as any).turnstile;
-    if (turnstileObj && loginTurnstileWidgetId !== null) {
-      const token = turnstileObj.getResponse(loginTurnstileWidgetId);
-      if (!token) {
-        if (errBox) {
-          errBox.textContent = 'Please complete the Cloudflare security verification to sign in.';
-          errBox.style.display = 'block';
-        }
-        return;
+    if (!turnstileObj || loginTurnstileWidgetId === null) {
+      if (errBox) {
+        errBox.textContent = 'Security verification is unavailable. Please refresh the page or contact support.';
+        errBox.style.display = 'block';
       }
+      return;
+    }
 
-      // Verify token on server-side
-      const isTokenValid = await verifyTurnstileToken(token);
-      if (!isTokenValid) {
-        if (errBox) {
-          errBox.textContent = 'Cloudflare security challenge verification failed. Please try again.';
-          errBox.style.display = 'block';
-        }
-        try { turnstileObj.reset(loginTurnstileWidgetId); } catch {}
-        return;
+    const token = turnstileObj.getResponse(loginTurnstileWidgetId);
+    if (!token) {
+      if (errBox) {
+        errBox.textContent = 'Please complete the Cloudflare security verification to sign in.';
+        errBox.style.display = 'block';
       }
+      return;
+    }
+
+    // Verify token on server-side
+    const isTokenValid = await verifyTurnstileToken(token);
+    if (!isTokenValid) {
+      if (errBox) {
+        errBox.textContent = 'Cloudflare security challenge verification failed. Please try again.';
+        errBox.style.display = 'block';
+      }
+      try { turnstileObj.reset(loginTurnstileWidgetId); } catch {}
+      return;
     }
 
     if (submitBtn) submitBtn.disabled = true;
@@ -475,7 +509,7 @@ const breadcrumbs = [
     }
   });
 
-  // Handle Forgot Password submission
+  // Send recovery email through Supabase and temporarily prevent repeated requests.
   forgotForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!forgotEmailInput) return;

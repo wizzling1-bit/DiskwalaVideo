@@ -57,7 +57,8 @@ export function getSupabase(): SupabaseClient {
 }
 
 /**
- * Sign up a new user with email & password
+ * Create an account with Supabase Auth and store the display name in auth metadata.
+ * Supabase remains responsible for creating the session and applying its email-confirmation settings.
  */
 export async function signUpWithEmail(email: string, password: string, fullName?: string) {
   const sb = getSupabase();
@@ -76,7 +77,7 @@ export async function signUpWithEmail(email: string, password: string, fullName?
 }
 
 /**
- * Sign in existing user with email & password
+ * Authenticate an existing account; the Supabase client persists the returned session in the browser.
  */
 export async function signInWithEmail(email: string, password: string) {
   const sb = getSupabase();

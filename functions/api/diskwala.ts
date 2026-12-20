@@ -4,6 +4,7 @@ interface Env {
   DISKWALA_API_KEY?: string;
   TERABOXDL_API_KEY?: string;
   TERABOXDL_API_URL?: string;
+  XAPIVERSE_API_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
 }
 

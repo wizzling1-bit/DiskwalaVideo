@@ -1,3 +1,5 @@
+import { PAYMENTS_ENABLED, paymentUnavailableResponse } from './_availability';
+
 interface Env {
   RAZORPAY_WEBHOOK_SECRET?: string;
   PUBLIC_SUPABASE_URL?: string;
@@ -36,6 +38,8 @@ function secureTimingCompare(a: string, b: string): boolean {
 }
 
 export async function onRequestPost(context: RequestContext): Promise<Response> {
+  if (!PAYMENTS_ENABLED) return paymentUnavailableResponse();
+
   try {
     const webhookSecret = context.env?.RAZORPAY_WEBHOOK_SECRET || 'terawala_whsec_live_2026';
     const rzpSignature = context.request.headers.get('x-razorpay-signature');
@@ -49,7 +53,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
 
     const rawBody = await context.request.text();
 
-    // Verify HMAC-SHA256 signature
+    // Authenticate the raw request body before parsing or acting on a webhook event.
     const expectedSignature = await generateHmacSha256(webhookSecret, rawBody);
     if (!secureTimingCompare(expectedSignature, rzpSignature)) {
       console.warn('Razorpay webhook signature verification failed.');
@@ -84,7 +88,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       const planName = payment?.notes?.plan_name || 'VIP Subscription';
 
       if (userId && planId && payment?.id) {
-        // Idempotent subscription activation via Supabase RPC
+        // The RPC handles duplicate delivery idempotently; webhook retries must not grant twice.
         try {
           await fetch(`${supabaseUrl}/rest/v1/rpc/activate_subscription`, {
             method: 'POST',

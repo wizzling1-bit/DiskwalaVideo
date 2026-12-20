@@ -1,5 +1,6 @@
 ---
 import { APP_CONFIG } from '../utils/config';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 ---
 
 <header class="header-wrapper">
@@ -22,12 +23,14 @@ import { APP_CONFIG } from '../utils/config';
       <a href="/flezen-video-downloader/" class="nav-pill-link" data-i18n="nav.flezen">Flezen</a>
       <a href="/social-video-downloader/?platform=instagram" class="nav-pill-link">Instagram</a>
       <a href="/social-video-downloader/?platform=facebook" class="nav-pill-link">Facebook</a>
-      <a href="/pricing/" class="nav-pill-link vip-nav-pill" id="header-buy-vip-pill">
+      {FEATURE_FLAGS.payments && (
+        <a href="/pricing/" class="nav-pill-link vip-nav-pill" id="header-buy-vip-pill">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="#fbbf24" class="nav-crown-icon" aria-hidden="true">
           <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path>
         </svg>
         <span>Buy Premium</span>
-      </a>
+        </a>
+      )}
     </nav>
 
     <!-- Header Actions: Theme Toggle + Language Switcher + User Profile -->
@@ -105,7 +108,11 @@ import { APP_CONFIG } from '../utils/config';
       </div>
 
       <!-- User Auth Profile Dropdown (Hover on Desktop, Click on Mobile) -->
-      <div class="user-auth-wrapper" id="user-auth-wrapper">
+      <div
+        class="user-auth-wrapper"
+        id="user-auth-wrapper"
+        data-hide-sign-in={(!FEATURE_FLAGS.authForms).toString()}
+      >
         <button 
           type="button" 
           class="header-auth-btn" 
@@ -117,7 +124,7 @@ import { APP_CONFIG } from '../utils/config';
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </span>
           <span class="auth-btn-text" id="header-auth-text">Sign In</span>
-          <span class="auth-btn-tier-tag" id="header-auth-tier-tag" style="display: none;">VIP</span>
+          {FEATURE_FLAGS.payments && <span class="auth-btn-tier-tag" id="header-auth-tier-tag" style="display: none;">VIP</span>}
         </button>
 
         <!-- Dropdown Menu (revealed on hover/click) -->
@@ -129,7 +136,7 @@ import { APP_CONFIG } from '../utils/config';
             </div>
             <div class="menu-user-info">
               <span class="menu-user-name" id="menu-user-name">User</span>
-              <span class="menu-user-badge" id="menu-user-badge">FREE MEMBER</span>
+              <span class="menu-user-badge" id="menu-user-badge">{FEATURE_FLAGS.payments ? 'FREE MEMBER' : 'MEMBER'}</span>
             </div>
           </div>
 
@@ -212,12 +219,13 @@ import { APP_CONFIG } from '../utils/config';
               </div>
               <div class="menu-item-texts">
                 <span class="menu-item-title">TeraBox Videos</span>
-                <span class="menu-item-sub">Watch premium content</span>
+                <span class="menu-item-sub">Watch video content</span>
               </div>
             </a>
 
             <!-- 5: Upgrade to Premium -->
-            <a href="/pricing/" class="user-menu-item item-premium" id="header-upgrade-item">
+            {FEATURE_FLAGS.payments && (
+              <a href="/pricing/" class="user-menu-item item-premium" id="header-upgrade-item">
               <div class="menu-item-icon icon-gold">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                   <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path>
@@ -227,7 +235,8 @@ import { APP_CONFIG } from '../utils/config';
                 <span class="menu-item-title title-gold">Upgrade to Premium</span>
                 <span class="menu-item-sub sub-gold">Unlock all features</span>
               </div>
-            </a>
+              </a>
+            )}
 
             <!-- Conditional Admin Console Link -->
             <a href="/admin/" class="user-menu-item item-admin" id="header-admin-link" style="display: none;">
@@ -299,17 +308,19 @@ import { APP_CONFIG } from '../utils/config';
     </div>
 
     <!-- Mini Quota / VIP Status Card in Drawer -->
-    <div class="drawer-vip-card" id="drawer-vip-card">
-      <div class="vip-card-icon">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="#fbbf24">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
-        </svg>
+    {FEATURE_FLAGS.payments && (
+      <div class="drawer-vip-card" id="drawer-vip-card">
+        <div class="vip-card-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#fbbf24">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+          </svg>
+        </div>
+        <div class="vip-card-texts">
+          <span class="vip-card-status" id="drawer-vip-status">Free Member (5/day)</span>
+          <span class="vip-card-sub" id="drawer-vip-sub">Upgrade for Unlimited Downloads</span>
+        </div>
       </div>
-      <div class="vip-card-texts">
-        <span class="vip-card-status" id="drawer-vip-status">Free Member (5/day)</span>
-        <span class="vip-card-sub" id="drawer-vip-sub">Upgrade for Unlimited Downloads</span>
-      </div>
-    </div>
+    )}
 
     <!-- Drawer Navigation Links -->
     <nav class="drawer-nav-list" aria-label="Mobile Site Navigation">
@@ -345,12 +356,14 @@ import { APP_CONFIG } from '../utils/config';
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.3v3h2.8v8h3.4z"></path></svg>
         <span>Facebook</span>
       </a>
-      <a href="/pricing/" class="drawer-nav-link drawer-vip-link" id="mobile-vip-link">
+      {FEATURE_FLAGS.payments && (
+        <a href="/pricing/" class="drawer-nav-link drawer-vip-link" id="mobile-vip-link">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="#fbbf24">
           <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path>
         </svg>
         <span id="mobile-vip-text">Buy Premium</span>
-      </a>
+        </a>
+      )}
       <a href="/dashboard/" class="drawer-nav-link" id="mobile-sheet-dash-link" style="display: none;">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         <span>User Dashboard</span>
@@ -1133,6 +1146,10 @@ import { APP_CONFIG } from '../utils/config';
     display: inline-block;
   }
 
+  .user-auth-wrapper[data-hide-sign-in="true"]:not(.is-logged-in) {
+    display: none;
+  }
+
   .header-auth-btn {
     display: inline-flex;
     align-items: center;
@@ -1776,12 +1793,12 @@ import { APP_CONFIG } from '../utils/config';
            profile?.subscription_tier === 'vip_elite' ? 'Elite Annual VIP' :
            isVip ? 'VIP Member' : 'Free Member');
 
-        if (tierTag) {
+        if (tierTag && FEATURE_FLAGS.payments) {
           if (isAdmin) {
             tierTag.textContent = 'ADMIN';
             tierTag.className = 'auth-btn-tier-tag is-admin';
             tierTag.style.display = 'inline-flex';
-          } else if (isVip) {
+          } else if (FEATURE_FLAGS.payments && isVip) {
             tierTag.textContent = planName.replace(' VIP', '').trim() || 'VIP';
             tierTag.className = 'auth-btn-tier-tag';
             tierTag.style.display = 'inline-flex';
@@ -1798,7 +1815,7 @@ import { APP_CONFIG } from '../utils/config';
             menuUserBadge.innerHTML = `<svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24" style="margin-right:4px"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${planName.toUpperCase()}`;
             menuUserBadge.className = 'menu-user-badge is-premium';
           } else {
-            menuUserBadge.textContent = 'FREE MEMBER';
+            menuUserBadge.textContent = FEATURE_FLAGS.payments ? 'FREE MEMBER' : 'MEMBER';
             menuUserBadge.className = 'menu-user-badge';
           }
         }

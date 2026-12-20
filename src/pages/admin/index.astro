@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { APP_CONFIG } from '../../utils/config';
+import { FEATURE_FLAGS } from '../../utils/feature-flags';
 
 const breadcrumbs = [
   { label: "Home", href: "/" },
@@ -11,7 +12,7 @@ const breadcrumbs = [
 
 <BaseLayout 
   title="Admin Console & Management Dashboard — TeraWala" 
-  description="Manage users, subscriptions, Razorpay transactions, daily link quotas, and site settings."
+  description="Manage users, daily link quotas, and site settings."
   noindex={true}
 >
   <div class="admin-wrapper">
@@ -31,7 +32,7 @@ const breadcrumbs = [
         </div>
         <h1 class="admin-gate-title">TeraWala Admin Console</h1>
         <p class="admin-gate-desc" id="admin-gate-msg">
-          Sign in with an administrator account to access platform metrics, users, and financial logs.
+          Sign in with an administrator account to access platform metrics and user management.
         </p>
 
         <div id="gate-error-banner" class="gate-error-banner" style="display: none;"></div>
@@ -78,10 +79,10 @@ const breadcrumbs = [
               <span class="admin-user-dot"></span>
               <span id="adm-current-user-email">Administrator</span>
             </div>
-            <div class="system-status-chip">
+            {FEATURE_FLAGS.payments && <div class="system-status-chip">
               <span class="status-dot"></span>
               <span>Supabase & Razorpay Active</span>
-            </div>
+            </div>}
             <button type="button" class="btn-admin-theme-toggle" id="admin-theme-toggle" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
               <svg class="theme-icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
             </button>
@@ -107,7 +108,7 @@ const breadcrumbs = [
           </div>
 
           <!-- VIP Subscribers -->
-          <div class="metric-glass-card">
+          {FEATURE_FLAGS.payments && <div class="metric-glass-card">
             <div class="metric-head">
               <span class="label">Premium Subscribers</span>
               <div class="icon-circle icon-amber">
@@ -116,7 +117,7 @@ const breadcrumbs = [
             </div>
             <div class="metric-val" id="adm-vip-users">0</div>
             <span class="metric-note">Active premium tier</span>
-          </div>
+          </div>}
 
           <!-- Total Links -->
           <div class="metric-glass-card">
@@ -131,7 +132,7 @@ const breadcrumbs = [
           </div>
 
           <!-- Total Revenue -->
-          <div class="metric-glass-card">
+          {FEATURE_FLAGS.payments && <div class="metric-glass-card">
             <div class="metric-head">
               <span class="label">Revenue (Razorpay)</span>
               <div class="icon-circle icon-emerald">
@@ -140,7 +141,7 @@ const breadcrumbs = [
             </div>
             <div class="metric-val" id="adm-total-rev">₹0</div>
             <span class="metric-note">Live Gross Transactions</span>
-          </div>
+          </div>}
         </div>
 
         <!-- Tab Switcher -->
@@ -149,10 +150,10 @@ const breadcrumbs = [
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
             <span>Users</span>
           </button>
-          <button type="button" class="admin-tab-btn" data-tab="tab-payments">
+          {FEATURE_FLAGS.payments && <button type="button" class="admin-tab-btn" data-tab="tab-payments">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
             <span>Razorpay Payments</span>
-          </button>
+          </button>}
           <button type="button" class="admin-tab-btn" data-tab="tab-links">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
             <span>Link Stream Logs</span>
@@ -175,7 +176,7 @@ const breadcrumbs = [
             <div class="table-card-header">
               <div>
                 <h2 class="table-card-title">User Accounts</h2>
-                <p class="table-card-sub">Manage membership tiers, roles, and daily quotas</p>
+                <p class="table-card-sub">Manage roles and daily quotas</p>
               </div>
               <div class="table-actions">
                 <div class="search-input-wrap">
@@ -195,7 +196,7 @@ const breadcrumbs = [
                   <tr>
                     <th style="min-width: 220px;">User</th>
                     <th style="width: 100px;">Role</th>
-                    <th style="width: 130px;">Tier</th>
+                    {FEATURE_FLAGS.payments && <th style="width: 130px;">Tier</th>}
                     <th style="width: 150px;">Daily Quota</th>
                     <th style="width: 120px;">Joined</th>
                     <th style="min-width: 380px; text-align: right;">Actions</th>
@@ -210,7 +211,7 @@ const breadcrumbs = [
         </section>
 
         <!-- TAB 2: RAZORPAY PAYMENTS -->
-        <section id="tab-payments" class="admin-tab-content">
+        {FEATURE_FLAGS.payments && <section id="tab-payments" class="admin-tab-content">
           <div class="table-card">
             <div class="table-card-header">
               <div>
@@ -242,7 +243,7 @@ const breadcrumbs = [
               </table>
             </div>
           </div>
-        </section>
+        </section>}
 
         <!-- TAB 3: LINK ACTIVITY STREAM -->
         <section id="tab-links" class="admin-tab-content">
@@ -2707,7 +2708,7 @@ const breadcrumbs = [
     if (users.length === 0) {
       usersTbody.innerHTML = `
         <tr>
-          <td colspan="6">
+          <td colspan="${FEATURE_FLAGS.payments ? 6 : 5}">
             <div class="tbl-empty-state">
               <div class="tbl-empty-icon">
                 <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
@@ -2727,6 +2728,12 @@ const breadcrumbs = [
       const isAdmin = u.role === 'admin';
       const dateStr = u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A';
       const planTitle = u.subscription_plan_name || (isAdmin ? 'Admin VIP' : isVip ? 'Premium VIP' : 'Free Tier');
+      const vipAction = FEATURE_FLAGS.payments ? `
+        <button type="button" class="btn-tbl-action ${isVip ? 'btn-tbl-neutral' : 'btn-tbl-vip'}" data-toggle-vip="${escapeHtml(u.id)}" data-current-tier="${escapeHtml(u.subscription_tier)}" title="${isVip ? 'Revoke VIP tier' : 'Grant VIP tier'}">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="${isVip ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          <span>${isVip ? 'Revoke VIP' : 'Grant VIP'}</span>
+        </button>
+      ` : '';
 
       tr.innerHTML = `
         <td>
@@ -2736,21 +2743,20 @@ const breadcrumbs = [
         <td>
           <span class="${isAdmin ? 'badge-admin' : 'badge-free'}">${escapeHtml(u.role)}</span>
         </td>
+        ${FEATURE_FLAGS.payments ? `
         <td>
           <span class="${isVip ? 'badge-vip' : 'badge-free'}">${escapeHtml(planTitle)}</span>
         </td>
+        ` : ''}
         <td>
           <span class="user-quota-badge ${isVip ? 'is-unlimited' : ''}">
-            ${isVip ? '✨ Unlimited VIP' : `${escapeHtml(u.daily_limit || 5)} links / day`}
+            ${isVip ? (FEATURE_FLAGS.payments ? '✨ Unlimited VIP' : 'Unlimited') : `${escapeHtml(u.daily_limit || 5)} links / day`}
           </span>
         </td>
         <td class="tbl-date-sub">${escapeHtml(dateStr)}</td>
         <td style="text-align: right;">
           <div class="tbl-actions-cluster">
-            <button type="button" class="btn-tbl-action ${isVip ? 'btn-tbl-neutral' : 'btn-tbl-vip'}" data-toggle-vip="${escapeHtml(u.id)}" data-current-tier="${escapeHtml(u.subscription_tier)}" title="${isVip ? 'Revoke VIP tier' : 'Grant VIP tier'}">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="${isVip ? 'none' : 'currentColor'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              <span>${isVip ? 'Revoke VIP' : 'Grant VIP'}</span>
-            </button>
+            ${vipAction}
             <button type="button" class="btn-tbl-action ${isAdmin ? 'btn-tbl-danger' : 'btn-tbl-admin'}" data-toggle-admin="${escapeHtml(u.id)}" data-current-role="${escapeHtml(u.role)}" title="${isAdmin ? 'Demote from Admin' : 'Promote to Admin'}">
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               <span>${isAdmin ? 'Demote' : 'Make Admin'}</span>
@@ -2888,6 +2894,7 @@ const breadcrumbs = [
   }
 
   async function loadPayments() {
+    if (!FEATURE_FLAGS.payments) return;
     const sb = getSupabase();
     const { data, error } = await sb.from('payments').select('*').order('created_at', { ascending: false }).limit(50);
     if (!error && paymentsTbody && data) {
@@ -3981,24 +3988,38 @@ const breadcrumbs = [
 
   // Cloudflare Turnstile explicit render for admin login
   let adminTurnstileWidgetId: any = null;
+  function showAdminTurnstileError(message: string) {
+    const container = document.getElementById('admin-turnstile-container');
+    if (!container) return;
+    container.textContent = message;
+    container.setAttribute('role', 'alert');
+  }
+
   function initAdminTurnstile() {
     const container = document.getElementById('admin-turnstile-container');
     if (!container || adminTurnstileWidgetId !== null) return;
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showAdminTurnstileError('Security verification is not configured. Please contact support.');
+      return;
+    }
     const turnstileObj = (window as any).turnstile;
     if (turnstileObj && typeof turnstileObj.render === 'function') {
       try {
         adminTurnstileWidgetId = turnstileObj.render(container, {
-          sitekey: APP_CONFIG.turnstile?.siteKey || '1x00000000000000000000AA',
+          sitekey: APP_CONFIG.turnstile.siteKey,
           theme: 'dark'
         });
       } catch (err) {
         console.warn('Turnstile render warning:', err);
+        showAdminTurnstileError('Security verification could not load. Please refresh the page or contact support.');
       }
     }
   }
 
   if (typeof window !== 'undefined') {
-    if ((window as any).turnstile) {
+    if (!APP_CONFIG.turnstile?.siteKey) {
+      showAdminTurnstileError('Security verification is not configured. Please contact support.');
+    } else if ((window as any).turnstile) {
       initAdminTurnstile();
     } else {
       const turnstilePoll = setInterval(() => {
@@ -4007,7 +4028,12 @@ const breadcrumbs = [
           initAdminTurnstile();
         }
       }, 250);
-      setTimeout(() => clearInterval(turnstilePoll), 6000);
+      setTimeout(() => {
+        clearInterval(turnstilePoll);
+        if (adminTurnstileWidgetId === null) {
+          showAdminTurnstileError('Security verification could not load. Please refresh the page or contact support.');
+        }
+      }, 6000);
     }
   }
 
@@ -4020,24 +4046,31 @@ const breadcrumbs = [
 
     // Verify Cloudflare Turnstile token
     const turnstileObj = (window as any).turnstile;
-    if (turnstileObj && adminTurnstileWidgetId !== null) {
-      const token = turnstileObj.getResponse(adminTurnstileWidgetId);
-      if (!token) {
-        if (errorBanner) {
-          errorBanner.textContent = 'Please complete the Cloudflare security verification to sign in.';
-          errorBanner.style.display = 'block';
-        }
-        return;
+    if (!turnstileObj || adminTurnstileWidgetId === null) {
+      if (errorBanner) {
+        errorBanner.textContent = 'Security verification is unavailable. Please refresh the page or contact support.';
+        errorBanner.style.display = 'block';
       }
-      const verified = await verifyTurnstileToken(token);
-      if (!verified) {
-        if (errorBanner) {
-          errorBanner.textContent = 'Cloudflare security verification failed or expired. Please try again.';
-          errorBanner.style.display = 'block';
-        }
-        try { turnstileObj.reset(adminTurnstileWidgetId); } catch {}
-        return;
+      return;
+    }
+
+    const token = turnstileObj.getResponse(adminTurnstileWidgetId);
+    if (!token) {
+      if (errorBanner) {
+        errorBanner.textContent = 'Please complete the Cloudflare security verification to sign in.';
+        errorBanner.style.display = 'block';
       }
+      return;
+    }
+
+    const verified = await verifyTurnstileToken(token);
+    if (!verified) {
+      if (errorBanner) {
+        errorBanner.textContent = 'Cloudflare security verification failed or expired. Please try again.';
+        errorBanner.style.display = 'block';
+      }
+      try { turnstileObj.reset(adminTurnstileWidgetId); } catch {}
+      return;
     }
 
     try {

@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { APP_CONFIG } from '../utils/config';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 
 const breadcrumbs = [
   { label: "Home", href: "/" },
@@ -10,13 +11,14 @@ const breadcrumbs = [
 ---
 
 <BaseLayout
-  title="Buy Premium — TeraWala Unlimited Terabox & Diskwala Downloads"
-  description="Buy TeraWala Premium. Get unlimited daily link resolution, 4K video stream, direct high-speed MP4 downloads, and zero wait time from ₹9."
+  title={FEATURE_FLAGS.payments ? "Buy Premium — TeraWala Unlimited Terabox & Diskwala Downloads" : "TeraWala"}
+  description={FEATURE_FLAGS.payments ? "Buy TeraWala Premium. Get unlimited daily link resolution, 4K video stream, direct high-speed MP4 downloads, and zero wait time from ₹9." : "TeraWala online video player and downloader."}
 >
   <div class="pricing-page-wrapper">
     <div class="container">
+      {FEATURE_FLAGS.payments ? (
+        <div class="pricing-active-content">
       <Breadcrumbs items={breadcrumbs} />
-
       <!-- Hero Header -->
       <section class="pricing-hero">
         <div class="hero-badge-pill">
@@ -158,7 +160,8 @@ const breadcrumbs = [
           </div>
         </div>
       </section>
-
+        </div>
+      ) : null}
     </div>
   </div>
 </BaseLayout>
@@ -166,6 +169,19 @@ const breadcrumbs = [
 <style>
   .pricing-page-wrapper {
     padding: 30px 16px 80px;
+  }
+  .pricing-disabled-notice {
+    max-width: 680px;
+    margin: 48px auto;
+    padding: 32px;
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    border-radius: var(--radius-xl);
+    background: rgba(16, 185, 129, 0.06);
+    color: var(--color-text);
+    text-align: center;
+  }
+  .pricing-disabled-notice p {
+    color: var(--color-text-secondary);
   }
   .pricing-hero {
     text-align: center;
@@ -587,6 +603,7 @@ const breadcrumbs = [
 <script>
   import { startRazorpayCheckout } from '../utils/razorpay';
   import { APP_CONFIG } from '../utils/config';
+  import { FEATURE_FLAGS } from '../utils/feature-flags';
 
   // Check URL params for quota redirect
   const params = new URLSearchParams(window.location.search);
@@ -598,7 +615,7 @@ const breadcrumbs = [
     }
   }
 
-  document.querySelectorAll('[data-pricing-plan-id]').forEach(btn => {
+  FEATURE_FLAGS.payments && document.querySelectorAll('[data-pricing-plan-id]').forEach(btn => {
     btn.addEventListener('click', () => {
       const planId = btn.getAttribute('data-pricing-plan-id');
       const plan = APP_CONFIG.plans.find(p => p.id === planId);

@@ -30,7 +30,18 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       });
     }
 
-    const secretKey = context.env?.TURNSTILE_SECRET_KEY || '1x0000000000000000000000000000000AA';
+    const secretKey = context.env?.TURNSTILE_SECRET_KEY;
+    if (!secretKey) {
+      return new Response(JSON.stringify({
+        status: 'error',
+        valid: false,
+        error: 'Turnstile verification is not configured.'
+      }), {
+        status: 503,
+        headers: corsHeaders
+      });
+    }
+
     const clientIp = context.request.headers.get('cf-connecting-ip') || '';
 
     // Verify token with Cloudflare Turnstile Siteverify endpoint

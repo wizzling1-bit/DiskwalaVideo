@@ -64,9 +64,9 @@ npm run build
 npm run deploy
 ```
 
-### Facebook and Instagram video tool
+### TeraBox, Facebook, and Instagram video tools
 
-The social video downloader requires an xAPIverse master API key. Keep it server-side:
+These API integrations require an xAPIverse master API key. Subscribe to the TeraBox API in xAPIverse before using TeraBox resolution. Keep the key server-side:
 
 - For local development, add `XAPIVERSE_API_KEY` to the ignored `.env` file, then restart `npm run dev`.
 - In Cloudflare, add `XAPIVERSE_API_KEY` as an encrypted Worker secret (for example, `npx wrangler secret put XAPIVERSE_API_KEY`).

@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { APP_CONFIG } from '../utils/config';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 
 const breadcrumbs = [
   { label: "Home", href: "/" },
@@ -11,7 +12,7 @@ const breadcrumbs = [
 
 <BaseLayout 
   title="User Dashboard & Link History — TeraWala" 
-  description="Manage your TeraWala account, check your daily 5 free link quota, view download history, and manage your high-speed Premium subscription."
+  description="Manage your TeraWala account, check your daily 5 free link quota, and view download history."
   noindex={true}
 >
   <div class="dashboard-wrapper">
@@ -30,7 +31,7 @@ const breadcrumbs = [
           <img src="/logo.svg" alt="TeraWala Logo" width="56" height="56" class="unauth-brand-logo" />
         </div>
         <h2 class="unauth-title">Authentication Required</h2>
-        <p class="unauth-desc">Please sign in or create an account to view your dashboard, link history, and Premium status.</p>
+        <p class="unauth-desc">Please sign in or create an account to view your dashboard and link history.</p>
         <div class="unauth-actions">
           <button type="button" class="btn-primary" id="dash-login-btn">
             <span>Sign In to TeraWala</span>
@@ -53,15 +54,17 @@ const breadcrumbs = [
             <div class="profile-text-box">
               <div class="name-badge-row">
                 <h1 class="user-display-name" id="user-display-name">User</h1>
-                <span class="user-tier-badge" id="user-tier-badge">Free Tier</span>
+                {FEATURE_FLAGS.payments && <span class="user-tier-badge" id="user-tier-badge">Free Tier</span>}
                 <span class="user-admin-badge" id="user-admin-badge" style="display: none;">Admin</span>
               </div>
+              {FEATURE_FLAGS.payments && (
               <div class="user-profile-plan-banner" id="user-plan-subheading">
                 <span class="membership-crown-icon" id="membership-crown-icon">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path></svg>
                 </span>
                 <span class="membership-plan-name" id="user-profile-plan-name">Free Tier Member</span>
               </div>
+              )}
               <p class="user-email-text" id="user-email-text">user@example.com</p>
               <span class="user-member-since" id="user-member-since">Member since today</span>
             </div>
@@ -102,6 +105,7 @@ const breadcrumbs = [
             </div>
 
             <!-- Metric 2: Plan Status -->
+            {FEATURE_FLAGS.payments && (
             <div class="dash-metric-card" id="metric-plan-card">
               <div class="metric-top">
                 <span class="metric-label">Membership Tier</span>
@@ -112,12 +116,17 @@ const breadcrumbs = [
               <div class="metric-value-row">
                 <span class="metric-value metric-plan-title" id="plan-name-val">Free Plan</span>
               </div>
-              <p class="metric-hint" id="plan-expiry-text">Upgrade for unlimited links & 4K speed</p>
-              <button type="button" class="metric-action-btn" id="dash-upgrade-btn">
+              <p class="metric-hint" id="plan-expiry-text">
+                {FEATURE_FLAGS.payments ? 'Upgrade for unlimited links & 4K speed' : 'Free tier includes daily link limits.'}
+              </p>
+              {FEATURE_FLAGS.payments && (
+                <button type="button" class="metric-action-btn" id="dash-upgrade-btn">
                 <span id="dash-upgrade-btn-text">Buy Premium</span>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </button>
+                </button>
+              )}
             </div>
+            )}
 
             <!-- Metric 3: Total Links Resolved -->
             <div class="dash-metric-card">
@@ -182,8 +191,8 @@ const breadcrumbs = [
           </div>
         </div>
 
-        <!-- Section: Premium Membership Options -->
-        <div class="dash-section-card" id="pricing-plans-section">
+        {FEATURE_FLAGS.payments && (
+          <div class="dash-section-card" id="pricing-plans-section">
           <div class="section-card-header">
             <div>
               <h2 class="section-card-title" id="pricing-section-title">Buy Premium Membership</h2>
@@ -198,7 +207,11 @@ const breadcrumbs = [
             </div>
             <div class="vip-banner-info">
               <div class="vip-banner-title">VIP Membership Active: <span id="vip-banner-plan-name">Turbo 24h VIP</span></div>
-              <div class="vip-banner-desc">You have unlocked uncapped daily link conversions, highest 4K streaming pipeline, and zero queue delays. You can renew or extend your pass anytime below.</div>
+              <div class="vip-banner-desc">
+                {FEATURE_FLAGS.payments
+                  ? 'You have unlocked uncapped daily link conversions, highest 4K streaming pipeline, and zero queue delays. You can renew or extend your pass anytime below.'
+                  : 'Your VIP membership is active.'}
+              </div>
             </div>
           </div>
 
@@ -237,6 +250,7 @@ const breadcrumbs = [
             })}
           </div>
         </div>
+        )}
 
       </div>
     </div>
@@ -1547,6 +1561,7 @@ const breadcrumbs = [
   import { getCurrentUser, getUserProfile, getSupabase, signOutUser, checkDailyQuota } from '../utils/supabase';
   import { startRazorpayCheckout } from '../utils/razorpay';
   import { APP_CONFIG } from '../utils/config';
+  import { FEATURE_FLAGS } from '../utils/feature-flags';
   import { escapeHtml, sanitizeUrl } from '../utils/security';
 
   const loadingEl = document.getElementById('dash-loading');
@@ -1688,7 +1703,7 @@ const breadcrumbs = [
         if (quotaUsed) quotaUsed.textContent = '∞';
         if (quotaTotal) quotaTotal.textContent = 'Unlimited Links';
         if (quotaFill) quotaFill.style.width = '100%';
-        if (quotaHint) quotaHint.textContent = 'VIP active: Uncapped daily link resolution & maximum streaming pipeline.';
+        if (quotaHint) quotaHint.textContent = 'Unlimited daily link resolutions are active.';
         if (planExpiryText) {
           if (profile?.subscription_end) {
             const exp = new Date(profile.subscription_end);
@@ -1705,7 +1720,11 @@ const breadcrumbs = [
         if (quotaTotal) quotaTotal.textContent = `/ ${total} Links Today`;
         if (quotaFill) quotaFill.style.width = `${pct}%`;
         if (quotaHint) quotaHint.textContent = `${quota.remaining} links remaining today. Resets daily.`;
-        if (planExpiryText) planExpiryText.textContent = 'Upgrade for unlimited links & 4K stream';
+        if (planExpiryText) {
+          planExpiryText.textContent = FEATURE_FLAGS.payments
+            ? 'Upgrade for unlimited links & 4K stream'
+            : 'Free tier includes daily link limits.';
+        }
       }
 
       // Fetch user link history

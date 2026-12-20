@@ -1,3 +1,5 @@
+import { PAYMENTS_ENABLED, paymentUnavailableResponse } from './_availability';
+
 interface Env {
   RAZORPAY_KEY_ID?: string;
   PUBLIC_RAZORPAY_KEY_ID?: string;
@@ -66,6 +68,8 @@ export async function onRequestOptions(): Promise<Response> {
 }
 
 export async function onRequestPost(context: RequestContext): Promise<Response> {
+  if (!PAYMENTS_ENABLED) return paymentUnavailableResponse();
+
   try {
     const supabaseUrl = context.env?.PUBLIC_SUPABASE_URL || 'https://fyjeyhrkuuuxxwhjnhov.supabase.co';
     const anonKey = context.env?.PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5amV5aHJrdXV1eHh3aGpuaG92Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyMTcxNTAsImV4cCI6MjEwNzc5MzE1MH0.eZIc7JQ9X3niGjNTjGmiztedCqwKpeEWrDFgE9c2VOw';
@@ -83,7 +87,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
       }), { status: 401, headers: corsHeaders });
     }
 
-    // 2. Validate requested plan
+    // Use the server-side plan catalog so callers cannot set or alter the payable amount.
     const body = await context.request.json().catch(() => null) as { plan_id?: string } | null;
     const planId = body?.plan_id;
     if (!planId || !SERVER_PLANS[planId]) {
@@ -98,7 +102,7 @@ export async function onRequestPost(context: RequestContext): Promise<Response> 
     const amountInPaise = plan.price * 100;
     const receiptId = `rcpt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-    // 3. Create genuine Razorpay Order via authenticated REST API
+    // Create the order with Razorpay using server credentials; never send the secret to the client.
     const basicAuth = btoa(`${keyId}:${keySecret}`);
     const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',

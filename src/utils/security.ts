@@ -58,7 +58,6 @@ export async function verifyTurnstileToken(token: string | null | undefined): Pr
     return data.valid === true || data.status === 'success';
   } catch (err) {
     console.warn('Network error during Turnstile server verification:', err);
-    // Allow graceful fallback only in case of transient local network issues
-    return true;
+    return false;
   }
 }

@@ -5,6 +5,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import LegalModal from '../components/LegalModal.astro';
 import FloatingTelegram from '../components/FloatingTelegram.astro';
+import { FEATURE_FLAGS } from '../utils/feature-flags';
 import '../styles/global.css';
 
 interface Props {
@@ -230,8 +231,9 @@ const structuredData = {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;850&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-    <!-- Razorpay Checkout Script Preload -->
-    <script is:inline src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    {FEATURE_FLAGS.payments && (
+      <script is:inline src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    )}
 
     <!-- Cloudflare Turnstile CAPTCHA (Explicit Render Mode) -->
     {includeTurnstile && (

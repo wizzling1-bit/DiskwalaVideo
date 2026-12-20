@@ -135,9 +135,9 @@ export const APP_CONFIG = {
     'www.flezen.com'
   ],
 
-  // Cloudflare Turnstile CAPTCHA (Standard pass key used as fallback if env is unset)
+  // Cloudflare Turnstile CAPTCHA
   turnstile: {
-    siteKey: (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_TURNSTILE_SITE_KEY) || (typeof process !== 'undefined' && process.env?.PUBLIC_TURNSTILE_SITE_KEY) || '1x00000000000000000000AA'
+    siteKey: (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_TURNSTILE_SITE_KEY) || (typeof process !== 'undefined' && process.env?.PUBLIC_TURNSTILE_SITE_KEY) || ''
   },
   
   // Video Resolution Backend API Configuration

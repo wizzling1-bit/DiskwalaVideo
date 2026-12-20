@@ -1,4 +1,5 @@
 import { APP_CONFIG } from './config';
+import { FEATURE_FLAGS } from './feature-flags';
 import { getCurrentUser, getUserProfile, getSupabase } from './supabase';
 
 export interface RazorpayPlan {
@@ -39,7 +40,8 @@ export function loadRazorpayScript(): Promise<boolean> {
 }
 
 /**
- * Trigger Razorpay checkout modal for chosen plan with full backend order creation and signature verification
+ * Run the checkout lifecycle: create the order on the server, collect payment in Razorpay,
+ * then let the server verify the payment before notifying the rest of the UI.
  */
 export async function startRazorpayCheckout(
   plan: RazorpayPlan,
@@ -49,6 +51,18 @@ export async function startRazorpayCheckout(
     onError?: (err: any) => void;
   }
 ) {
+  if (!FEATURE_FLAGS.payments) {
+    const error = new Error('Premium purchases are temporarily unavailable.');
+    showPaymentNotificationModal({
+      type: 'warning',
+      title: 'Purchases Temporarily Unavailable',
+      message: error.message,
+      telegramLink: APP_CONFIG.telegramChannelUrl
+    });
+    callbacks?.onError?.(error);
+    return;
+  }
+
   const isLoaded = await loadRazorpayScript();
   if (!isLoaded) {
     alert('Failed to initialize Razorpay payment gateway. Please check your network connection.');
@@ -76,7 +90,7 @@ export async function startRazorpayCheckout(
   const userEmail = user.email || '';
   const userName = profile?.full_name || userEmail.split('@')[0];
 
-  // 1. Backend Order Creation: Obtain authentic Razorpay Order ID from server
+  // The backend owns plan pricing and associates this order with the authenticated user.
   let orderData: any = null;
   try {
     const orderRes = await fetch('/api/payment/create-order', {
@@ -138,7 +152,7 @@ export async function startRazorpayCheckout(
       }
     },
     handler: async function (response: any) {
-      // 3. Cryptographic Signature & Capture Verification on Backend
+      // Do not treat the browser callback as proof of payment; the backend verifies it with Razorpay.
       try {
         const verifyRes = await fetch('/api/payment/verify', {
           method: 'POST',
